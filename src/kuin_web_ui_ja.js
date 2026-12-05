@@ -16,6 +16,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     app.elems.init();
+    document.querySelectorAll('button').forEach(addTouchPressFeedback);
     removeLog();
     app.elems.output.value = '';
     app.elems.output.addEventListener('focus', function () {
@@ -33,6 +34,25 @@
   });
 
   return;
+
+  function addTouchPressFeedback(button) {
+    const touches = new Set();
+    button.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') {
+        touches.add(event.pointerId);
+        button.classList.add('touch-pressed');
+      }
+    });
+
+    const release = (event) => {
+      if (touches.delete(event.pointerId) && touches.size === 0) {
+        button.classList.remove('touch-pressed');
+      }
+    };
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+  }
 
   function onClick() {
     if (!isButtonEnable) {

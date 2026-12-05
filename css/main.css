@@ -161,6 +161,13 @@ div.flex {
   cursor: default;
 }
 
+/* クリック領域はそのままに、押しているボタンの描画だけを1px下げる。 */
+.editor-buttons button:enabled:is(:active, .touch-pressed),
+.editor-keys button:enabled:is(:active, .touch-pressed),
+#execute-button.enable:is(:active, .touch-pressed) {
+  filter: url("#button-press-offset");
+}
+
 .spacer {
   height: 10px;
 }
