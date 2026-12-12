@@ -86,7 +86,20 @@ function processHtml(filePath, mapping) {
   fs.writeFileSync(filePath, html, 'utf8');
 }
 
+// 3サイトで共有するローダーと Ace のファイル名は固定し、内容のハッシュをクエリに使う。
+function writeAceHashes() {
+  const dir = path.join(distDir, 'src-noconflict');
+  const hashes = {};
+  for (const file of walk(dir).sort()) {
+    if (!file.endsWith('.js')) continue;
+    const name = path.relative(dir, file).split(path.sep).join('/');
+    hashes[name] = sha16(fs.readFileSync(file));
+  }
+  fs.writeFileSync(path.join(dir, 'hashes.json'), JSON.stringify(hashes, null, 2) + '\n');
+}
+
 function main() {
+  writeAceHashes();
   const files = walk(distDir);
 
   // 1) 対象アセットをハッシュ名にリネームし、旧->新の対応表を作る
@@ -95,7 +108,7 @@ function main() {
 
   function shouldSkipHash(absPath) {
     const rel = path.relative(distDir, absPath).split(path.sep).join('/');
-    return rel.startsWith('src-noconflict/') || rel.startsWith('lib/');
+    return rel === 'src/ace-loader.js' || rel.startsWith('src-noconflict/') || rel.startsWith('lib/');
   }
 
   for (const abs of files) {

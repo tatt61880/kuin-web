@@ -28,9 +28,16 @@
     app.elems.log.addEventListener('click', selectLog);
 
     app.elems.button.execute.addEventListener('click', onClick);
-    enableButton();
-
-    window.onload = init;
+    const aceReady = window.loadKuinAce?.();
+    window.onload = async () => {
+      const ace = await aceReady;
+      if (!ace) {
+        addLog('エディタを読み込めませんでした。ページを再読み込みしてください。');
+        return;
+      }
+      init(ace);
+      enableButton();
+    };
   });
 
   return;
@@ -386,7 +393,7 @@
     elemTweet.appendChild(document.createTextNode('tweet'));
     app.elems.button.tweet.appendChild(elemTweet);
 
-    twttr.widgets.load(); // eslint-disable-line no-undef
+    window.twttr?.widgets?.load();
   }
 
   function updateUndoRedoButtons() {
@@ -463,8 +470,8 @@
     button.addEventListener('lostpointercapture', clearTimers);
   }
 
-  function init() {
-    editor = ace.edit(app.elems.src); // eslint-disable-line no-undef
+  function init(ace) {
+    editor = ace.edit(app.elems.src);
     editor.setShowInvisibles(true);
 
     addRepeatAction(app.elems.button.undo, () => {
