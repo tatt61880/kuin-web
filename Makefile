@@ -1,7 +1,7 @@
-all: node_modules
+all: node_modules/.package-lock.json
 	npm run eslint
-	npm run htmlhint
+	npm run html-validate
 	npm run stylelint
 
-node_modules:
-	npm install
+node_modules/.package-lock.json: package.json package-lock.json
+	npm ci
