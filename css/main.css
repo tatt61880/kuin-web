@@ -165,7 +165,7 @@ div.flex {
 .editor-buttons button:enabled:is(:active, .touch-pressed),
 .editor-keys button:enabled:is(:active, .touch-pressed),
 #execute-button.enable:is(:active, .touch-pressed) {
-  filter: url("#button-press-offset");
+  filter: url('#button-press-offset');
 }
 
 .spacer {
