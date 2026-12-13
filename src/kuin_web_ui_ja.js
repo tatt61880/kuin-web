@@ -14,7 +14,7 @@
   let versionOfKuin = '';
   let errorPosNum = 0; // 「位置情報付きのエラー」の数
 
-  document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('DOMContentLoaded', async function () {
     app.elems.init();
     document.querySelectorAll('button').forEach(addTouchPressFeedback);
     removeLog();
@@ -28,16 +28,13 @@
     app.elems.log.addEventListener('click', selectLog);
 
     app.elems.button.execute.addEventListener('click', onClick);
-    const aceReady = window.loadKuinAce?.();
-    window.onload = async () => {
-      const ace = await aceReady;
-      if (!ace) {
-        addLog('エディタを読み込めませんでした。ページを再読み込みしてください。');
-        return;
-      }
-      init(ace);
-      enableButton();
-    };
+    const ace = await window.loadKuinAce?.();
+    if (!ace) {
+      addLog('エディタを読み込めませんでした。ページを再読み込みしてください。');
+      return;
+    }
+    init(ace);
+    enableButton();
   });
 
   return;
