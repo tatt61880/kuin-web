@@ -167,9 +167,31 @@ div.flex {
   cursor: default;
 }
 
+.share {
+  margin: 5px;
+}
+
+#copy-url-button {
+  min-width: 8rem;
+  min-height: 40px;
+  margin: 5px 5px 0 0;
+  font-size: 1rem;
+  vertical-align: middle;
+  touch-action: manipulation;
+
+  &:enabled {
+    cursor: pointer;
+  }
+}
+
+#tweet-button {
+  vertical-align: middle;
+}
+
 /* クリック領域はそのままに、押しているボタンの描画だけを1px下げる。 */
 .editor-buttons button:enabled:is(:active, .touch-pressed),
 .editor-keys button:enabled:is(:active, .touch-pressed),
+#copy-url-button:enabled:is(:active, .touch-pressed),
 #execute-button.enable:is(:active, .touch-pressed) {
   filter: url('#button-press-offset');
 }

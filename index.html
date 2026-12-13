@@ -71,9 +71,10 @@ end func
           <ul id="log">
           </ul>
 
-          <p style="margin:5px;">
-            (※ツイートボタンによって生成されるツイート中のURLには、最後に「処理開始」した際のコードと標準入力の情報を含みます。ただし、コードが長すぎるとボタンが正常に動作しないようです
-            (おそらく2000字程度までは大丈夫だと思います)｡ <span id="tweet-button" style="display:inline; margin:5px"></span>)
+          <p class="share">
+            共有URLには、最後に「処理開始」を押したときのコードと標準入力が含まれます。長いURLはXに投稿できない場合があります。<br>
+            <button id="copy-url-button" type="button" disabled>URLをコピー</button>
+            <span id="tweet-button"></span>
           </p>
         </div>
 

@@ -21,9 +21,6 @@
     app.elems.output.addEventListener('focus', function () {
       app.elems.output.select();
     });
-    app.elems.src.addEventListener('focus', function () {
-      app.elems.button.tweet.style.setProperty('visibility', 'hidden');
-    });
     app.elems.log.addEventListener('click', selectLog);
 
     app.elems.button.execute.addEventListener('click', onClick);
@@ -299,40 +296,47 @@
   }
 
   function updateTweetButton(srcEncoded, inputEncoded) {
-    while (app.elems.button.tweet.firstChild !== null) {
-      app.elems.button.tweet.removeChild(app.elems.button.tweet.firstChild);
+    // 長いコードを含めてもサーバーへのリクエストが長くならないよう、フラグメントに入れる。
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = srcEncoded === null ? '' : `${PARAM_NAME.SRC}=${srcEncoded}`;
+    if (inputEncoded) {
+      url.hash += `&${PARAM_NAME.INPUT}=${inputEncoded}`;
     }
+
+    const copyButton = document.getElementById('copy-url-button');
+    copyButton.disabled = srcEncoded === null;
+    copyButton.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url.href);
+        copyButton.textContent = 'コピーしました';
+        setTimeout(() => {
+          copyButton.textContent = 'URLをコピー';
+        }, 1000);
+      } catch {
+        window.prompt('URLを手動でコピーしてください。', url.href);
+      }
+    };
 
     const elemTweet = document.createElement('a');
     elemTweet.setAttribute('href', 'https://twitter.com/share');
     elemTweet.setAttribute('class', 'twitter-share-button');
     elemTweet.setAttribute('data-text', '"kuin-web"');
-
-    let href = location.href;
-    const questionPos = href.search('\\?');
-    if (questionPos !== -1) {
-      href = href.substr(0, questionPos);
-    }
-
-    let c = '?';
-    let srcData = '';
-    let inputData = '';
-
-    if (srcEncoded !== null) {
-      srcData = c + PARAM_NAME.SRC + '=' + srcEncoded;
-      c = '&';
-    }
-
-    if (inputEncoded !== null && inputEncoded !== '') {
-      inputData = c + PARAM_NAME.INPUT + '=' + inputEncoded;
-    }
-
-    elemTweet.setAttribute('data-url', href + srcData + inputData);
+    elemTweet.setAttribute('data-url', url.href);
     elemTweet.setAttribute('data-hashtags', 'KuinWeb');
-    elemTweet.appendChild(document.createTextNode('tweet'));
-    app.elems.button.tweet.appendChild(elemTweet);
-
+    elemTweet.textContent = 'tweet';
+    app.elems.button.tweet.replaceChildren(elemTweet);
     window.twttr?.widgets?.load();
+  }
+
+  function restoreSharedCode(params) {
+    const src = params.get(PARAM_NAME.SRC);
+    if (src !== null) {
+      editor.setValue(src, -1);
+    }
+    if (src !== null || params.has(PARAM_NAME.INPUT)) {
+      app.elems.input.value = params.get(PARAM_NAME.INPUT) ?? '';
+    }
   }
 
   function updateUndoRedoButtons() {
@@ -495,30 +499,17 @@
       queueMicrotask(updateUndoRedoButtons);
     });
 
-    {
-      const paravalsStr = location.href.split('?')[1];
-
-      if (paravalsStr !== undefined) {
-        for (const paravals of paravalsStr.split('&')) {
-          const paraval = paravals.split('=');
-
-          if (paraval.length === 2) {
-            if (paraval[0] === PARAM_NAME.SRC) {
-              const srcValue = decodeURIComponent(paraval[1]);
-              editor.setValue(srcValue);
-              editor.navigateTo(0, 0);
-            } else if (paraval[0] === PARAM_NAME.INPUT) {
-              const inputValue = decodeURIComponent(paraval[1]);
-              app.elems.input.value = inputValue;
-            }
-          }
-        }
+    // 従来の ?src= 形式も読み込む。
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    restoreSharedCode(fragment.has(PARAM_NAME.SRC) ? fragment : new URLSearchParams(location.search));
+    window.addEventListener('hashchange', () => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      if (params.has(PARAM_NAME.SRC)) {
+        restoreSharedCode(params);
       }
-
-      updateTweetButton(null, null);
-
-      editor.session.getUndoManager().reset();
-    }
+    });
+    updateTweetButton(null, null);
+    editor.session.getUndoManager().reset();
   }
 
   function enableButton() {
