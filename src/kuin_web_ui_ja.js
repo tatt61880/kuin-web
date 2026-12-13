@@ -150,15 +150,27 @@
 
   function runProgram(code, input) {
     let idx = 0;
+    let output = '';
     const out = eval(`${code}\nout;`);
-    out({
-      print(s) {
-        app.elems.output.value += s;
-      },
-      inputLetter() {
-        return idx < input.length ? input.charCodeAt(idx++) : 0xffff;
-      },
-    });
+    try {
+      out({
+        print(s) {
+          if (output === null) {
+            // タイマーやボタン操作による実行後の出力。
+            app.elems.output.value += s;
+          } else {
+            output += s;
+          }
+        },
+        inputLetter() {
+          return idx < input.length ? input.charCodeAt(idx++) : 0xffff;
+        },
+      });
+    } finally {
+      // 例外が発生した場合も、そこまでの標準出力をまとめて反映する。
+      app.elems.output.value = output;
+      output = null;
+    }
   }
 
   function toUtf8(s) {
