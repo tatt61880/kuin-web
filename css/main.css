@@ -79,7 +79,8 @@ h1 {
   }
 }
 
-#execute-button.enable {
+#execute-button.enable,
+#execute-button.stoppable {
   cursor: pointer;
 }
 
@@ -192,7 +193,7 @@ div.flex {
 .editor-buttons button:enabled:is(:active, .touch-pressed),
 .editor-keys button:enabled:is(:active, .touch-pressed),
 #copy-url-button:enabled:is(:active, .touch-pressed),
-#execute-button.enable:is(:active, .touch-pressed) {
+#execute-button:is(.enable, .stoppable):is(:active, .touch-pressed) {
   filter: url('#button-press-offset');
 }
 

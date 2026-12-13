@@ -9,6 +9,7 @@
   let logTypeId = '';
   let editor;
   let isButtonEnable = false;
+  let stopExecution = null;
   let versionOfKuin = '';
   const errorMarkers = [];
   let logPositionsValid = true;
@@ -55,6 +56,10 @@
   }
 
   async function onClick() {
+    if (stopExecution) {
+      stopExecution();
+      return;
+    }
     if (!isButtonEnable) {
       return;
     }
@@ -75,7 +80,7 @@
       const code = compile(source, platform);
       if (platform === 'run') {
         if (code !== '') {
-          runProgram(code, input);
+          await runProgram(source, code, input);
         }
       } else {
         app.elems.output.value = code;
@@ -148,28 +153,60 @@
     return code;
   }
 
-  function runProgram(code, input) {
-    let idx = 0;
-    let output = '';
-    const out = eval(`${code}\nout;`);
+  async function runProgram(source, code, input) {
+    const worker = app.createCuiWorker(source, code);
+    if (!worker) {
+      app.runOnPage(code, input);
+      return;
+    }
+
+    const button = app.elems.button.execute;
+    button.textContent = '停止';
+    button.classList.add('stoppable');
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !event.isComposing) {
+        event.preventDefault();
+        stopExecution();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
     try {
-      out({
-        print(s) {
-          if (output === null) {
-            // タイマーやボタン操作による実行後の出力。
-            app.elems.output.value += s;
+      const result = await new Promise((resolve, reject) => {
+        stopExecution = () => resolve(null);
+        // 読み込みに失敗したときだけページ上で実行する。開始済みの処理は二重に実行しない。
+        let started = false;
+        worker.onmessage = ({ data }) => {
+          if (data.ready) {
+            started = true;
+            worker.postMessage({ code, input });
           } else {
-            output += s;
+            resolve(data);
           }
-        },
-        inputLetter() {
-          return idx < input.length ? input.charCodeAt(idx++) : 0xffff;
-        },
+        };
+        worker.onerror = (event) => {
+          event.preventDefault();
+          if (started) {
+            reject(new Error('プログラムを実行できませんでした。'));
+          } else {
+            resolve({ fallback: true });
+          }
+        };
       });
+      if (result === null) {
+        addLog('実行を停止しました。');
+      } else if (result.fallback) {
+        app.runOnPage(code, input);
+      } else {
+        app.elems.output.value = result.output;
+        if (result.error) {
+          addLog(`実行時エラー: ${result.error}`);
+        }
+      }
     } finally {
-      // 例外が発生した場合も、そこまでの標準出力をまとめて反映する。
-      app.elems.output.value = output;
-      output = null;
+      worker.terminate();
+      stopExecution = null;
+      document.removeEventListener('keydown', onKeyDown, true);
+      button.classList.remove('stoppable');
     }
   }
 
