@@ -137,9 +137,9 @@
         }
         if (platform === 'cpp') {
           const langName = `Kuin Programming Language ${versionOfKuin}`;
-          code += `#if 0 // ${langName}\n`;
-          code += `${source}\n`;
-          code += '#endif\n\n';
+          // #if 0 の中でも原文の /* などはC++の字句解析に影響する。
+          code += `// ${langName}\n`;
+          code += `// ${source.replace(/\r\n?|\n/g, '\n// ')}\n\n`;
           code += '// C++ code below is\n';
           code += '//   transpiled from Kuin code above\n';
           code += `//   by ${langName}\n`;
