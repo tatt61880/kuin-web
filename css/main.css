@@ -26,6 +26,12 @@ body {
   display: none;
 }
 
+/* stylelint-disable-next-line selector-class-pattern */
+#src .ace_marker-layer .ace_error {
+  position: absolute;
+  pointer-events: none;
+}
+
 a:hover {
   opacity: 0.5;
 }

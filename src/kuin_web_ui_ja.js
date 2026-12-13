@@ -7,12 +7,12 @@
   };
   const app = window.app;
   let logTypeId = '';
-  let elemAceTextLayer;
   let included = false;
   let editor;
   let isButtonEnable = false;
   let versionOfKuin = '';
-  let errorPosNum = 0; // 「位置情報付きのエラー」の数
+  const errorMarkers = [];
+  let logPositionsValid = true;
 
   document.addEventListener('DOMContentLoaded', async function () {
     app.elems.init();
@@ -63,7 +63,6 @@
       return;
     }
     disableButton();
-    errorPosNum = 0;
     const srcEncoded = encodeURIComponent(editor.getValue());
     const inputEncoded = encodeURIComponent(app.elems.input.value);
     updateTweetButton(srcEncoded, inputEncoded);
@@ -245,38 +244,26 @@
   }
 
   function removeLog() {
+    clearErrorHighlights();
+    logPositionsValid = true;
     while (app.elems.log.firstChild) {
       app.elems.log.removeChild(app.elems.log.firstChild);
     }
   }
 
-  function addErrorHighlight(row, col) {
-    const elemLines = elemAceTextLayer.getElementsByClassName('ace_line');
-    const firstRow = parseInt(elemLines[0].style.top) / parseInt(elemLines[0].style.height);
-    const lastRow = firstRow + elemLines.length - 1;
-    if (firstRow <= row && row <= lastRow) {
-      const targetLeft = editor.renderer.textToScreenCoordinates(row, col).pageX;
-      const elems = elemLines[row - firstRow].children;
-      for (const elem of elems) {
-        const elemLeft = elem.getBoundingClientRect().x;
-        if (elemLeft >= targetLeft - 1) {
-          elem.classList.add('ace_error');
-          break;
-        }
-      }
+  function clearErrorHighlights() {
+    for (const marker of errorMarkers) {
+      editor.session.removeMarker(marker);
     }
+    errorMarkers.length = 0;
   }
 
-  function updateErrorHighlight() {
-    if (errorPosNum === 0) {
-      return;
-    }
-    for (const logList of app.elems.log.children) {
-      const data = logList.getAttribute('data-pos');
-      if (data !== null) {
-        const pos = JSON.parse(data);
-        addErrorHighlight(pos.row, pos.col);
-      }
+  function addErrorHighlight(row, col) {
+    // Ace の getTokenAt はトークンの境界で左側を返す。
+    const token = editor.session.getTokenAt(row, col + 1);
+    if (token) {
+      const range = new window.ace.Range(row, token.start, row, token.start + token.value.length);
+      errorMarkers.push(editor.session.addMarker(range, 'ace_error', 'text', true));
     }
   }
 
@@ -310,9 +297,8 @@
         } else {
           li.style.backgroundColor = '#ffddff';
         }
-        const match = logTypeId.match(/^^0x[\dA-F]+: \[\\main: (\d+), (\d+)\]/);
-        if (match) {
-          errorPosNum++;
+        const match = logTypeId.match(/^0x[\dA-F]+: \[\\main: (\d+), (\d+)\]/);
+        if (logPositionsValid && match) {
           const row = match[1] - 1;
           const col = match[2] - 1;
           li.setAttribute('data-pos', `{"row": ${row}, "col": ${col}}`);
@@ -326,10 +312,9 @@
 
   function selectLog(e) {
     const data = e.target.getAttribute('data-pos');
-    if (data !== null) {
+    if (logPositionsValid && data !== null) {
       const pos = JSON.parse(data);
-      editor.navigateTo(pos.row, pos.col);
-      editor.scrollToLine(pos.row, true, true);
+      editor.gotoLine(pos.row + 1, pos.col, true);
       editor.focus();
     }
   }
@@ -510,15 +495,6 @@
       }
     });
 
-    elemAceTextLayer = app.elems.src.getElementsByClassName('ace_text-layer')[0];
-
-    const config = {
-      childList: true,
-      subtree: true,
-    };
-
-    const observer = new window.MutationObserver(updateErrorHighlight);
-    observer.observe(elemAceTextLayer, config);
     editor.setOptions({
       theme: 'ace/theme/kuin',
       mode: 'ace/mode/kuin',
@@ -533,7 +509,9 @@
     });
 
     editor.on('change', function () {
-      errorPosNum = 0;
+      // コンパイラを読み込んでいる間に編集された場合も、古い位置を表示しない。
+      logPositionsValid = false;
+      clearErrorHighlights();
       // Ace は change の通知後に Undo・Redo の履歴を更新する。
       queueMicrotask(updateUndoRedoButtons);
     });
