@@ -35,7 +35,8 @@
         length += s.length;
         output += s;
         const now = performance.now();
-        if (immediate || now >= nextSendAt || output.length >= 65536) {
+        // 強制停止時に失う未送信分を抑える。保存上限に達したら端数もすぐに送る。
+        if (immediate || now >= nextSendAt || output.length >= 1024 || length === outputLimit) {
           self.postMessage({ output });
           output = '';
           nextSendAt = now + 100;
