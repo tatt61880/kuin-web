@@ -1988,7 +1988,7 @@ var snippetCompleter = {
     getCompletions: function(editor, session, pos, prefix, callback) {
         { /* Edited for Kuin */
             var line = editor.session.getLine(pos.row);
-            if (line.match(/^\s*end\b/)) return;
+            if (line.match(/^\s*end\b/)) return callback(null, []);
         }
 
         var scopes = [];
