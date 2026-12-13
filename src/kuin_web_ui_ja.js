@@ -191,7 +191,7 @@
         worker.onmessage = ({ data }) => {
           if (data.ready) {
             started = true;
-            worker.postMessage({ code, input });
+            worker.postMessage({ code, input, previewLimit });
             return;
           }
           if (data.output) {

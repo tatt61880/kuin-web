@@ -15,18 +15,19 @@
   if (typeof window === 'undefined') {
     // CUIでも生成コードの冒頭で document.getElementById("k_body") が呼ばれる。
     const doc = { getElementById: () => null };
-    self.onmessage = ({ data: { code, input } }) => {
-      // 同期実行中はタイマーが動かないので、出力するたびに経過時間とサイズを確認する。
+    self.onmessage = ({ data: { code, input, previewLimit } }) => {
       let output = '';
+      let length = 0;
       let nextSendAt = 0;
-      // 少数のデバッグ出力は、直後に出力のないループに入っても残す。
-      let immediate = 16;
       const print = (s) => {
         if (!s) return;
+        // 同期実行中はタイマーが動かない。直後に無出力のループに入っても表示できるよう、
+        // プレビューの範囲内はその都度送り、それ以降はまとめて送る。
+        const immediate = length < previewLimit;
+        length += s.length;
         output += s;
         const now = performance.now();
-        if (immediate > 0 || now >= nextSendAt || output.length >= 65536) {
-          if (immediate > 0) immediate--;
+        if (immediate || now >= nextSendAt || output.length >= 65536) {
           self.postMessage({ output });
           output = '';
           nextSendAt = now + 100;
