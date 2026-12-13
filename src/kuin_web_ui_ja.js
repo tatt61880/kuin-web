@@ -190,46 +190,24 @@
     }
 
     function toUtf8(s) {
-      let r = new Uint8Array(0);
+      // KuinのWebコンパイラに合わせ、サロゲートペアもUTF-16のコード単位ごとに符号化する。
+      const bytes = new Uint8Array(s.length * 3);
+      let pos = 0;
       for (let i = 0; i < s.length; i++) {
-        let data = s.charCodeAt(i);
-        let u;
-        if (data >> 7 === 0) {
-          u = data;
-          r = concat(r, Uint8Array.from([u & 0xff]));
+        const c = s.charCodeAt(i);
+        if (c < 0x80) {
+          bytes[pos++] = c;
         } else {
-          u = (0x80 | (data & 0x3f)) << 8;
-          data >>= 6;
-          if (data >> 5 === 0) {
-            u |= 0xc0 | data;
-            r = concat(r, Uint8Array.from([u & 0xff, (u >> 8) & 0xff]));
+          if (c < 0x800) {
+            bytes[pos++] = 0xc0 | (c >> 6);
           } else {
-            u = (u | 0x80 | (data & 0x3f)) << 8;
-            data >>= 6;
-            if (data >> 4 === 0) {
-              u |= 0xe0 | data;
-              r = concat(r, Uint8Array.from([u & 0xff, (u >> 8) & 0xff, (u >> 16) & 0xff]));
-            } else {
-              u = (u | 0x80 | (data & 0x3f)) << 8;
-              data >>= 6;
-              if (data >> 3 === 0) {
-                u |= 0xf0 | data;
-                r = concat(r, Uint8Array.from([u & 0xff, (u >> 8) & 0xff, (u >> 16) & 0xff, (u >> 24) & 0xff]));
-              } else {
-                return r;
-              }
-            }
+            bytes[pos++] = 0xe0 | (c >> 12);
+            bytes[pos++] = 0x80 | ((c >> 6) & 0x3f);
           }
+          bytes[pos++] = 0x80 | (c & 0x3f);
         }
       }
-      return r;
-
-      function concat(a, b) {
-        const c = new Uint8Array(a.length + b.length);
-        c.set(a);
-        c.set(b, a.length);
-        return c;
-      }
+      return bytes.subarray(0, pos);
     }
 
     function fromUtf8(s) {
