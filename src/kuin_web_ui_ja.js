@@ -444,6 +444,13 @@
       }
     });
 
+    // ポインターでは pointerup で実行済み。キーボードなどのクリックだけを扱う。
+    button.addEventListener('click', (event) => {
+      if (event.detail === 0) {
+        action();
+      }
+    });
+
     button.addEventListener('pointercancel', clearTimers);
     button.addEventListener('lostpointercapture', clearTimers);
   }
@@ -455,13 +462,11 @@
     addRepeatAction(app.elems.button.undo, () => {
       editor.undo();
       editor.focus();
-      updateUndoRedoButtons();
     });
 
     addRepeatAction(app.elems.button.redo, () => {
       editor.redo();
       editor.focus();
-      updateUndoRedoButtons();
     });
 
     updateUndoRedoButtons();
@@ -532,7 +537,8 @@
 
     editor.on('change', function () {
       errorPosNum = 0;
-      updateUndoRedoButtons();
+      // Ace は change の通知後に Undo・Redo の履歴を更新する。
+      queueMicrotask(updateUndoRedoButtons);
     });
 
     {
