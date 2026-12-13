@@ -163,12 +163,15 @@
 
     // 大量出力のたびに全文を再描画すると停止操作が遅れるため、実行中は先頭だけを表示する。
     const previewLimit = 65536;
+    const displayLimit = 1024 * 1024;
+    const outputLimit = 16 * 1024 * 1024;
+    const trailingHighSurrogate = /[\uD800-\uDBFF]$/;
     const chunks = [];
     let length = 0;
-    let preview = '';
+    let limited = false;
     let timer = null;
     const showPreview = () => {
-      app.elems.output.value = preview;
+      app.elems.output.value = chunks[0].slice(0, previewLimit).replace(trailingHighSurrogate, '');
       timer = null;
     };
 
@@ -191,16 +194,30 @@
         worker.onmessage = ({ data }) => {
           if (data.ready) {
             started = true;
-            worker.postMessage({ code, input, previewLimit });
+            worker.postMessage({ code, input, previewLimit, outputLimit });
             return;
           }
           if (data.output) {
-            chunks.push(data.output);
-            length += data.output.length;
-            if (preview.length < previewLimit) {
-              preview += data.output.slice(0, previewLimit - preview.length);
+            // 細かい出力をまとめる。Blobは各要素を別々にUTF-8化するので、
+            // サロゲートペアの途中では区切らない。
+            const last = chunks.length - 1;
+            if (last >= 0 && (chunks[last].length < previewLimit || trailingHighSurrogate.test(chunks[last]))) {
+              chunks[last] += data.output;
+            } else {
+              chunks.push(data.output);
+            }
+            if (length < previewLimit) {
               timer ??= setTimeout(showPreview, 100);
             }
+            length += data.output.length;
+          }
+          if (data.limited) {
+            limited = true;
+            const last = chunks.length - 1;
+            chunks[last] = chunks[last].replace(trailingHighSurrogate, '');
+            addLog(
+              `標準出力が保存上限（${outputLimit.toLocaleString('ja-JP')}文字、一部の文字は2文字分）を超えたため、以降の出力を省略します。`,
+            );
           }
           if (data.done) {
             resolve(data);
@@ -229,25 +246,26 @@
 
     if (result === null) {
       addLog('実行を停止しました。');
-      if (length > previewLimit) {
-        const link = document.createElement('a');
-        outputUrl = URL.createObjectURL(new Blob([chunks.join('')], { type: 'text/plain;charset=utf-8' }));
-        link.href = outputUrl;
-        link.download = 'stdout.txt';
-        link.textContent = '停止までに受信した出力をすべて保存';
-        addLog('出力が多いため先頭のみ表示しています。');
-        app.elems.log.lastElementChild.append(' ', link);
-      }
     } else if (result.fallback) {
       app.runOnPage(code, input);
-    } else {
-      if (length > previewLimit) {
-        app.elems.output.value = chunks.join('');
-      }
-      if (result.error) {
-        addLog(`実行時エラー: ${result.error}`);
-      }
+      return;
+    } else if (result.error) {
+      addLog(`実行時エラー: ${result.error}`);
     }
+
+    if (length <= previewLimit) return;
+    if (result !== null && length <= displayLimit) {
+      app.elems.output.value = chunks.join('');
+      return;
+    }
+
+    const link = document.createElement('a');
+    outputUrl = URL.createObjectURL(new Blob(chunks, { type: 'text/plain;charset=utf-8' }));
+    link.href = outputUrl;
+    link.download = 'stdout.txt';
+    link.textContent = limited ? '上限までの標準出力を保存' : '受信した標準出力をすべて保存';
+    addLog('出力が多いため先頭のみ表示しています。');
+    app.elems.log.lastElementChild.append(' ', link);
   }
 
   function toUtf8(s) {

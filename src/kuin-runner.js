@@ -15,12 +15,20 @@
   if (typeof window === 'undefined') {
     // CUIでも生成コードの冒頭で document.getElementById("k_body") が呼ばれる。
     const doc = { getElementById: () => null };
-    self.onmessage = ({ data: { code, input, previewLimit } }) => {
+    self.onmessage = ({ data: { code, input, previewLimit, outputLimit } }) => {
       let output = '';
       let length = 0;
       let nextSendAt = 0;
+      let limited = false;
       const print = (s) => {
-        if (!s) return;
+        if (limited || !s) return;
+        // ページへの送信待ちも含めて出力量を制限する。プログラム自体は続行する。
+        if (s.length > outputLimit - length) {
+          limited = true;
+          self.postMessage({ output: output + s.slice(0, outputLimit - length), limited: true });
+          output = '';
+          return;
+        }
         // 同期実行中はタイマーが動かない。直後に無出力のループに入っても表示できるよう、
         // プレビューの範囲内はその都度送り、それ以降はまとめて送る。
         const immediate = length < previewLimit;
