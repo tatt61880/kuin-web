@@ -10,6 +10,7 @@
   let editor;
   let isButtonEnable = false;
   let stopExecution = null;
+  let outputUrl = null;
   let versionOfKuin = '';
   const errorMarkers = [];
   let logPositionsValid = true;
@@ -160,11 +161,14 @@
       return;
     }
 
-    // 短時間に届いた出力はまとめて描画する。改行が複数のメッセージに分かれる場合もある。
-    let output = '';
+    // 大量出力のたびに全文を再描画すると停止操作が遅れるため、実行中は先頭だけを表示する。
+    const previewLimit = 65536;
+    const chunks = [];
+    let length = 0;
+    let preview = '';
     let timer = null;
-    const showOutput = () => {
-      app.elems.output.value = output;
+    const showPreview = () => {
+      app.elems.output.value = preview;
       timer = null;
     };
 
@@ -178,8 +182,9 @@
       }
     };
     document.addEventListener('keydown', onKeyDown, true);
+    let result;
     try {
-      const result = await new Promise((resolve, reject) => {
+      result = await new Promise((resolve, reject) => {
         stopExecution = () => resolve(null);
         // 読み込みに失敗したときだけページ上で実行する。開始済みの処理は二重に実行しない。
         let started = false;
@@ -190,8 +195,12 @@
             return;
           }
           if (data.output) {
-            output += data.output;
-            timer ??= setTimeout(showOutput, 100);
+            chunks.push(data.output);
+            length += data.output.length;
+            if (preview.length < previewLimit) {
+              preview += data.output.slice(0, previewLimit - preview.length);
+              timer ??= setTimeout(showPreview, 100);
+            }
           }
           if (data.done) {
             resolve(data);
@@ -206,23 +215,38 @@
           }
         };
       });
-      if (result === null) {
-        addLog('実行を停止しました。');
-      } else if (result.fallback) {
-        app.runOnPage(code, input);
-      } else if (result.error) {
-        addLog(`実行時エラー: ${result.error}`);
-      }
     } finally {
       worker.onmessage = null;
       worker.terminate();
-      if (timer !== null) {
-        clearTimeout(timer);
-        showOutput();
-      }
       stopExecution = null;
       document.removeEventListener('keydown', onKeyDown, true);
       button.classList.remove('stoppable');
+      if (timer !== null) {
+        clearTimeout(timer);
+        showPreview();
+      }
+    }
+
+    if (result === null) {
+      addLog('実行を停止しました。');
+      if (length > previewLimit) {
+        const link = document.createElement('a');
+        outputUrl = URL.createObjectURL(new Blob([chunks.join('')], { type: 'text/plain;charset=utf-8' }));
+        link.href = outputUrl;
+        link.download = 'stdout.txt';
+        link.textContent = '停止までに受信した出力をすべて保存';
+        addLog('出力が多いため先頭のみ表示しています。');
+        app.elems.log.lastElementChild.append(' ', link);
+      }
+    } else if (result.fallback) {
+      app.runOnPage(code, input);
+    } else {
+      if (length > previewLimit) {
+        app.elems.output.value = chunks.join('');
+      }
+      if (result.error) {
+        addLog(`実行時エラー: ${result.error}`);
+      }
     }
   }
 
@@ -284,6 +308,10 @@
   }
 
   function removeLog() {
+    if (outputUrl !== null) {
+      URL.revokeObjectURL(outputUrl);
+      outputUrl = null;
+    }
     logTypeId = '';
     clearErrorHighlights();
     logPositionsValid = true;
