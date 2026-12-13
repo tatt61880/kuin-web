@@ -216,7 +216,7 @@
             const last = chunks.length - 1;
             chunks[last] = chunks[last].replace(trailingHighSurrogate, '');
             addLog(
-              `標準出力が保存上限（${outputLimit.toLocaleString('ja-JP')}文字、一部の文字は2文字分）を超えたため、以降の出力を省略します。`,
+              `標準出力が保存上限の${outputLimit.toLocaleString('ja-JP')}文字を超えたため、以降の出力を省略します。絵文字など、一部の文字は2文字として数えます。`,
             );
           }
           if (data.done) {
