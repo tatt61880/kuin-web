@@ -7,7 +7,6 @@
   };
   const app = window.app;
   let logTypeId = '';
-  let included = false;
   let editor;
   let isButtonEnable = false;
   let versionOfKuin = '';
@@ -58,192 +57,172 @@
     button.addEventListener('lostpointercapture', release);
   }
 
-  function onClick() {
+  async function onClick() {
     if (!isButtonEnable) {
       return;
     }
     disableButton();
-    const srcEncoded = encodeURIComponent(editor.getValue());
-    const inputEncoded = encodeURIComponent(app.elems.input.value);
-    updateTweetButton(srcEncoded, inputEncoded);
-
-    app.elems.kBody.textContent = '';
-    const platform = app.elems.platform.options[app.elems.platform.selectedIndex].value;
-    let target = null;
-    let write = null;
-    let extra = null;
-    if (platform === 'run') {
-      target = 'web';
-      write = function (p, s, c) {
-        if (p === './out.js') {
-          c.S += fromUtf8(s);
-        }
-      };
-      extra = ['-x', 'static'];
-    } else if (platform === 'web') {
-      target = 'web';
-      write = function (p, s, c) {
-        c.S += fromUtf8(s);
-      };
-      extra = ['-x', 'merge'];
-    } else if (platform === 'cpp') {
-      target = 'cpp';
-      write = function (p, s, c) {
-        const langName = `Kuin Programming Language ${versionOfKuin}`;
-        c.S += `#if 0 // ${langName}\n`;
-        c.S += `${editor.getValue()}\n`;
-        c.S += '#endif\n\n';
-        c.S += '// C++ code below is\n';
-        c.S += '//   transpiled from Kuin code above\n';
-        c.S += `//   by ${langName}\n`;
-        c.S += fromUtf8(s);
-      };
-      extra = ['-x', 'merge'];
-    } else {
-      window.alert('Unexpected platform.');
-      return;
-    }
-    app.elems.output.value = '';
     removeLog();
-    const code = { S: '' };
-    if (!included) {
-      included = true;
+    app.elems.kBody.textContent = '';
+    app.elems.output.value = '';
+    try {
+      // 初回の読み込み中に編集されても、実行と共有には同じ内容を使う。
+      const source = editor.getValue();
+      const input = app.elems.input.value;
+      const platform = app.elems.platform.value;
+      updateTweetButton(encodeURIComponent(source), encodeURIComponent(input));
+      await loadCompiler();
+
+      // 処理を続ける前に現時点までのメッセージを画面に反映させる。
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const code = compile(source, platform);
+      if (platform === 'run') {
+        if (code !== '') {
+          runProgram(code, input);
+        }
+      } else {
+        app.elems.output.value = code;
+      }
+    } catch (error) {
+      console.error(error);
+      addLog(`処理に失敗しました。\n${error.message ?? error}`);
+    } finally {
+      enableButton();
+    }
+  }
+
+  async function loadCompiler() {
+    if (typeof window.kuin !== 'function') {
       const scriptName = 'kuin_ja.js';
       addLog(scriptName + ' のロード中。');
       const script = document.createElement('script');
       script.src = 'lib/' + scriptName + '?2021-09-17';
-      script.onload = function () {
-        if (!this.readyState || this.readyState === 'loaded' || this.readyState === 'complete') {
-          addLog(scriptName + ' のロード完了。');
-          const tmp = extra;
-          extra = ['-v'];
-          run(false);
-          extra = tmp;
-
-          // 処理を続ける前に現時点までのメッセージを画面に反映させるためにこうします。
-          setTimeout(function () {
-            run(true);
-          }, 0);
-        }
-      };
-      document.getElementsByTagName('head')[0].appendChild(script);
-    } else {
-      if (versionOfKuin !== '') {
-        addLog('Kuin Programming Language ' + versionOfKuin);
-      }
-      setTimeout(function () {
-        run(true);
-      }, 0);
-    }
-
-    function run(enable) {
-      window.kuin({
-        cmdLine: ['-i', 'main.kn', '-s', 'res/sys/', '-e', target].concat(extra),
-        readFile(p) {
-          const srcValue = editor.getValue();
-          if (p === './main.kn') {
-            return toUtf8(srcValue);
+      await new Promise((resolve, reject) => {
+        const fail = () => {
+          script.remove();
+          reject(new Error(scriptName + ' を読み込めませんでした。もう一度「処理開始」を押してください。'));
+        };
+        script.onerror = fail;
+        script.onload = () => {
+          if (typeof window.kuin === 'function') {
+            resolve();
+          } else {
+            fail();
           }
-          return null;
-        },
-        writeFile(p, s) {
-          write(p, s, code);
-        },
-        print(s) {
-          addLog(s);
-        },
+        };
+        document.head.appendChild(script);
       });
-      if (platform === 'run') {
-        const inputStr = app.elems.input.value;
-        const data = [];
-        for (let i = 0; i < inputStr.length; i++) {
-          data.push(inputStr.charCodeAt(i));
-        }
-        let idx = 0;
-        const print = function (s) {
-          app.elems.output.value += s;
-        };
-        const inputLetter = function () {
-          if (idx < data.length) {
-            return data[idx++];
-          } else {
-            return 0xffff;
-          }
-        };
-        eval(`${code.S}
-          if (typeof out !== 'undefined') {
-            out({
-              print: ${print.toString()},
-              inputLetter: ${inputLetter.toString()}
-            });
-          }`);
-      } else {
-        app.elems.output.value = code.S;
-      }
-      if (enable) {
-        enableButton();
-      }
+      addLog(scriptName + ' のロード完了。');
     }
 
-    function toUtf8(s) {
-      // KuinのWebコンパイラに合わせ、サロゲートペアもUTF-16のコード単位ごとに符号化する。
-      const bytes = new Uint8Array(s.length * 3);
-      let pos = 0;
-      for (let i = 0; i < s.length; i++) {
-        const c = s.charCodeAt(i);
-        if (c < 0x80) {
-          bytes[pos++] = c;
-        } else {
-          if (c < 0x800) {
-            bytes[pos++] = 0xc0 | (c >> 6);
-          } else {
-            bytes[pos++] = 0xe0 | (c >> 12);
-            bytes[pos++] = 0x80 | ((c >> 6) & 0x3f);
-          }
-          bytes[pos++] = 0x80 | (c & 0x3f);
-        }
-      }
-      return bytes.subarray(0, pos);
-    }
-
-    function fromUtf8(s) {
-      let r = '';
-      let len;
-      for (let i = 0; i < s.length; i++) {
-        let c = s[i];
-        if ((c & 0xc0) === 0x80) {
-          continue;
-        }
-        if ((c & 0x80) === 0x00) {
-          len = 0;
-        } else if ((c & 0xe0) === 0xc0) {
-          len = 1;
-          c &= 0x1f;
-        } else if ((c & 0xf0) === 0xe0) {
-          len = 2;
-          c &= 0x0f;
-        } else if ((c & 0xf8) === 0xf0) {
-          len = 3;
-          c &= 0x07;
-        } else if ((c & 0xfc) === 0xf8) {
-          len = 4;
-          c &= 0x03;
-        } else if ((c & 0xfe) === 0xfc) {
-          len = 5;
-          c &= 0x01;
-        }
-        let u = c;
-        for (let j = 0; j < len && i < s.length; j++, i++) {
-          c = s[i];
-          u = (u << 6) | (c & 0x3f);
-        }
-        r += String.fromCharCode(u);
-      }
-      return r;
+    if (versionOfKuin === '') {
+      window.kuin({ cmdLine: ['-v'], print: addLog });
+    } else {
+      addLog('Kuin Programming Language ' + versionOfKuin);
     }
   }
 
+  function compile(source, platform) {
+    const target = platform === 'cpp' ? 'cpp' : 'web';
+    const mode = platform === 'run' ? 'static' : 'merge';
+    let code = '';
+    window.kuin({
+      cmdLine: ['-i', 'main.kn', '-s', 'res/sys/', '-e', target, '-x', mode],
+      readFile(p) {
+        return p === './main.kn' ? toUtf8(source) : null;
+      },
+      writeFile(p, s) {
+        if (platform === 'run' && p !== './out.js') {
+          return;
+        }
+        if (platform === 'cpp') {
+          const langName = `Kuin Programming Language ${versionOfKuin}`;
+          code += `#if 0 // ${langName}\n`;
+          code += `${source}\n`;
+          code += '#endif\n\n';
+          code += '// C++ code below is\n';
+          code += '//   transpiled from Kuin code above\n';
+          code += `//   by ${langName}\n`;
+        }
+        code += fromUtf8(s);
+      },
+      print: addLog,
+    });
+    return code;
+  }
+
+  function runProgram(code, input) {
+    let idx = 0;
+    const out = eval(`${code}\nout;`);
+    out({
+      print(s) {
+        app.elems.output.value += s;
+      },
+      inputLetter() {
+        return idx < input.length ? input.charCodeAt(idx++) : 0xffff;
+      },
+    });
+  }
+
+  function toUtf8(s) {
+    // KuinのWebコンパイラに合わせ、サロゲートペアもUTF-16のコード単位ごとに符号化する。
+    const bytes = new Uint8Array(s.length * 3);
+    let pos = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c < 0x80) {
+        bytes[pos++] = c;
+      } else {
+        if (c < 0x800) {
+          bytes[pos++] = 0xc0 | (c >> 6);
+        } else {
+          bytes[pos++] = 0xe0 | (c >> 12);
+          bytes[pos++] = 0x80 | ((c >> 6) & 0x3f);
+        }
+        bytes[pos++] = 0x80 | (c & 0x3f);
+      }
+    }
+    return bytes.subarray(0, pos);
+  }
+
+  function fromUtf8(s) {
+    let r = '';
+    let len;
+    for (let i = 0; i < s.length; i++) {
+      let c = s[i];
+      if ((c & 0xc0) === 0x80) {
+        continue;
+      }
+      if ((c & 0x80) === 0x00) {
+        len = 0;
+      } else if ((c & 0xe0) === 0xc0) {
+        len = 1;
+        c &= 0x1f;
+      } else if ((c & 0xf0) === 0xe0) {
+        len = 2;
+        c &= 0x0f;
+      } else if ((c & 0xf8) === 0xf0) {
+        len = 3;
+        c &= 0x07;
+      } else if ((c & 0xfc) === 0xf8) {
+        len = 4;
+        c &= 0x03;
+      } else if ((c & 0xfe) === 0xfc) {
+        len = 5;
+        c &= 0x01;
+      }
+      let u = c;
+      for (let j = 0; j < len && i < s.length; j++, i++) {
+        c = s[i];
+        u = (u << 6) | (c & 0x3f);
+      }
+      r += String.fromCharCode(u);
+    }
+    return r;
+  }
+
   function removeLog() {
+    logTypeId = '';
     clearErrorHighlights();
     logPositionsValid = true;
     while (app.elems.log.firstChild) {
