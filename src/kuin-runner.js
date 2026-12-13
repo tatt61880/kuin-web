@@ -16,15 +16,27 @@
     // CUIでも生成コードの冒頭で document.getElementById("k_body") が呼ばれる。
     const doc = { getElementById: () => null };
     self.onmessage = ({ data: { code, input } }) => {
+      // 同期実行中はタイマーが動かないので、出力するたびに経過時間とサイズを確認する。
       let output = '';
+      let nextSendAt = 0;
+      // 少数のデバッグ出力は、直後に出力のないループに入っても残す。
+      let immediate = 16;
       const print = (s) => {
+        if (!s) return;
         output += s;
+        const now = performance.now();
+        if (immediate > 0 || now >= nextSendAt || output.length >= 65536) {
+          if (immediate > 0) immediate--;
+          self.postMessage({ output });
+          output = '';
+          nextSendAt = now + 100;
+        }
       };
       try {
         execute(code, input, print, doc);
-        self.postMessage({ output });
+        self.postMessage({ output, done: true });
       } catch (error) {
-        self.postMessage({ output, error: String(error) });
+        self.postMessage({ output, done: true, error: String(error) });
       }
     };
     self.postMessage({ ready: true });

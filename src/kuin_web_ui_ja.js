@@ -160,6 +160,14 @@
       return;
     }
 
+    // 短時間に届いた出力はまとめて描画する。改行が複数のメッセージに分かれる場合もある。
+    let output = '';
+    let timer = null;
+    const showOutput = () => {
+      app.elems.output.value = output;
+      timer = null;
+    };
+
     const button = app.elems.button.execute;
     button.textContent = '停止';
     button.classList.add('stoppable');
@@ -179,7 +187,13 @@
           if (data.ready) {
             started = true;
             worker.postMessage({ code, input });
-          } else {
+            return;
+          }
+          if (data.output) {
+            output += data.output;
+            timer ??= setTimeout(showOutput, 100);
+          }
+          if (data.done) {
             resolve(data);
           }
         };
@@ -196,14 +210,16 @@
         addLog('実行を停止しました。');
       } else if (result.fallback) {
         app.runOnPage(code, input);
-      } else {
-        app.elems.output.value = result.output;
-        if (result.error) {
-          addLog(`実行時エラー: ${result.error}`);
-        }
+      } else if (result.error) {
+        addLog(`実行時エラー: ${result.error}`);
       }
     } finally {
+      worker.onmessage = null;
       worker.terminate();
+      if (timer !== null) {
+        clearTimeout(timer);
+        showOutput();
+      }
       stopExecution = null;
       document.removeEventListener('keydown', onKeyDown, true);
       button.classList.remove('stoppable');
