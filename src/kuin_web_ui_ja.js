@@ -548,9 +548,9 @@
       queueMicrotask(updateUndoRedoButtons);
     });
 
-    // 従来の ?src= 形式も読み込む。
+    // 従来の ?src= 形式では、エンコードされていない + も文字として扱う。
     const fragment = new URLSearchParams(location.hash.slice(1));
-    restoreSharedCode(fragment.has(PARAM_NAME.SRC) ? fragment : new URLSearchParams(location.search));
+    restoreSharedCode(fragment.has(PARAM_NAME.SRC) ? fragment : new URLSearchParams(location.search.replaceAll('+', '%2B')));
     window.addEventListener('hashchange', () => {
       const params = new URLSearchParams(location.hash.slice(1));
       if (params.has(PARAM_NAME.SRC)) {
