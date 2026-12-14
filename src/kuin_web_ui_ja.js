@@ -156,9 +156,10 @@
   }
 
   async function runProgram(source, code, input) {
+    const reportError = (error) => addLog(`実行時エラー: ${error}`);
     const worker = app.createCuiWorker(source, code);
     if (!worker) {
-      app.runOnPage(code, input);
+      app.runOnPage(code, input, reportError);
       return;
     }
 
@@ -198,6 +199,7 @@
             worker.postMessage({ code, input, previewLimit, outputLimit });
             return;
           }
+          if (data.runtimeError) reportError(data.runtimeError);
           if (data.output) {
             // 細かい出力をまとめる。Blobは各要素を別々にUTF-8化するので、
             // サロゲートペアの途中では区切らない。
@@ -248,10 +250,10 @@
     if (result === null) {
       addLog('実行を停止しました。');
     } else if (result.fallback) {
-      app.runOnPage(code, input);
+      app.runOnPage(code, input, reportError);
       return;
     } else if (result.error) {
-      addLog(`実行時エラー: ${result.error}`);
+      reportError(result.error);
     }
 
     if (length <= previewLimit) return;

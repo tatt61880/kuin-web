@@ -1,15 +1,31 @@
 (function () {
   'use strict';
 
-  function execute(code, input, print, doc) {
+  function execute(code, input, print, doc, reportError) {
     let idx = 0;
-    const run = new Function('document', 'io', `${code}\nout(io);`);
-    run(doc, {
-      print,
-      inputLetter() {
-        return idx < input.length ? input.charCodeAt(idx++) : 0xffff;
+    // Kuin が内部で捕捉した例外は console.log だけに出る。生成コードのスコープだけで拾う。
+    const logger = Object.create(console);
+    logger.log = (...args) => {
+      console.log(...args);
+      if (typeof args[0] !== 'string') return;
+      // 同梱版は Uint32Array の上位・下位ワードを「0x0,1234」のように10進で出力する。
+      const match = /^An error occurred: 0x(?:0,(\d{1,10})|([0-9a-f]{1,8}))$/i.exec(args[0]);
+      if (match) {
+        const value = match[1] === undefined ? parseInt(match[2], 16) : Number(match[1]);
+        reportError(`0x${value.toString(16).toUpperCase().padStart(8, '0')} (${value})`);
+      }
+    };
+    const run = new Function('document', 'io', 'console', `${code}\nout(io);`);
+    run(
+      doc,
+      {
+        print,
+        inputLetter() {
+          return idx < input.length ? input.charCodeAt(idx++) : 0xffff;
+        },
       },
-    });
+      logger,
+    );
   }
 
   if (typeof window === 'undefined') {
@@ -43,7 +59,7 @@
         }
       };
       try {
-        execute(code, input, print, doc);
+        execute(code, input, print, doc, (runtimeError) => self.postMessage({ runtimeError }));
         self.postMessage({ output, done: true });
       } catch (error) {
         self.postMessage({ output, done: true, error: String(error) });
@@ -115,7 +131,7 @@
     pageRun++;
   };
 
-  window.app.runOnPage = (code, input) => {
+  window.app.runOnPage = (code, input, reportError) => {
     const run = ++pageRun;
     let output = '';
     const print = (s) => {
@@ -128,7 +144,9 @@
       }
     };
     try {
-      execute(code, input, print, document);
+      execute(code, input, print, document, (error) => {
+        if (run === pageRun) reportError(error);
+      });
     } finally {
       // 例外が発生した場合も、そこまでの標準出力をまとめて反映する。
       window.app.elems.output.value = output;
