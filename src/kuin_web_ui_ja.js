@@ -479,7 +479,7 @@
     };
 
     button.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) {
+      if (event.button !== 0 || pointerId !== null) {
         return;
       }
 
@@ -527,8 +527,12 @@
       }
     });
 
-    button.addEventListener('pointercancel', clearTimers);
-    button.addEventListener('lostpointercapture', clearTimers);
+    const cancel = (event) => {
+      if (event.pointerId === pointerId) clearTimers();
+    };
+    button.addEventListener('pointercancel', cancel);
+    button.addEventListener('lostpointercapture', cancel);
+    window.addEventListener('blur', clearTimers);
   }
 
   function init(ace) {
