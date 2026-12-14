@@ -65,6 +65,7 @@
       return;
     }
     disableButton();
+    app.invalidatePageRun();
     removeLog();
     app.elems.kBody.textContent = '';
     app.elems.output.value = '';

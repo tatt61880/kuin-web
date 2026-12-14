@@ -76,9 +76,17 @@
     }
   };
 
+  // コンパイル失敗時やWorkerへの切り替え時にも、前のタイマーからの出力を止める。
+  let pageRun = 0;
+  window.app.invalidatePageRun = () => {
+    pageRun++;
+  };
+
   window.app.runOnPage = (code, input) => {
+    const run = ++pageRun;
     let output = '';
     const print = (s) => {
+      if (run !== pageRun) return;
       if (output === null) {
         // タイマーやボタン操作による実行後の出力。
         window.app.elems.output.value += s;
