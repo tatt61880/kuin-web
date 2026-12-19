@@ -19,11 +19,12 @@ body {
 
 h2 {
   padding: 2px 12px;
-  margin: 10px 40px;
+  margin: 10px 0;
   font-size: 0.9rem;
   font-weight: bold;
   color: #ffffff;
   text-align: center;
+  text-indent: 0;
   background-color: #cc9fd8;
 }
 
