@@ -8,9 +8,10 @@ body {
 
 #contents {
   position: relative;
-  width: 870px;
+  max-width: 870px;
   margin: 0 auto;
   overflow: hidden;
+  overflow-wrap: anywhere;
   background-color: white;
   border-top: 2px solid #8962b9;
   border-bottom: 2px solid #8962b9;
@@ -26,10 +27,6 @@ h2 {
   background-color: #cc9fd8;
 }
 
-p {
-  line-height: 1em;
-}
-
 div.block {
   padding: 3px 8px;
   margin: 10px;
@@ -43,4 +40,79 @@ div.block {
   font-size: 0.9rem;
   line-height: 1.5em;
   color: #9292c2;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 0.65em;
+  align-items: center;
+  margin: 10px 40px;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  text-indent: 0;
+}
+
+.profile-icon {
+  grid-row: span 2;
+  height: auto;
+}
+
+.profile-links {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.65em;
+  align-items: baseline;
+  margin: 0;
+}
+
+.profile-links dt {
+  text-align: right;
+}
+
+.profile-links dd {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8em;
+  margin: 0;
+}
+
+.profile-links a {
+  display: inline-flex;
+  gap: 0.2em;
+  align-items: center;
+  text-underline-offset: 0.15em;
+}
+
+.profile-links a::after {
+  content: '↗';
+}
+
+@supports (mask: none) {
+  .profile-links a::after {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    content: '';
+    background-color: currentcolor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M12.5 9v5.5h-11v-11H7m0 5.5 7.5-7.5m-5.5 0h5.5V7' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+}
+
+@media (width <= 42em) {
+  .profile {
+    margin-inline: 0;
+  }
+
+  .profile-icon {
+    grid-row: auto;
+    justify-self: end;
+    width: 56px;
+  }
+
+  .profile-links {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
 }
