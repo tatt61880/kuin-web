@@ -46,7 +46,7 @@ div.block {
 .profile {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 0.65em;
+  gap: 0.375em 1em;
   align-items: center;
   margin: 10px 40px;
   font-size: 0.9rem;
@@ -60,34 +60,49 @@ div.block {
 }
 
 .profile-links {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  column-gap: 0.65em;
-  align-items: baseline;
+  padding: 0;
   margin: 0;
+  line-height: 1.5;
+  list-style: none;
 }
 
-.profile-links dt {
-  text-align: right;
-  text-rendering: geometricprecision;
-}
-
-.twitter-label {
-  margin-inline-start: 0.1em;
-  font-size: 0.65em;
-}
-
-.profile-links dd {
+/* 2つ目以降のリンクは、折り返してもアカウント名の左端にそろえる。 */
+.profile-links li {
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.8em;
-  margin: 0;
+  align-items: center;
+  padding-inline-start: 2em;
+}
+
+.profile-links .account {
+  gap: 0;
+  max-width: calc(100% + 2em);
+  min-height: 2.25em;
+  margin-inline-start: -2em;
+}
+
+.profile-links .account::after {
+  margin-inline-start: 0.2em;
+}
+
+.profile-links img {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 1em;
+  object-fit: contain;
+}
+
+.profile-links .x-logo {
+  filter: brightness(0);
 }
 
 .profile-links a {
   display: inline-flex;
   gap: 0.2em;
   align-items: center;
+  max-width: 100%;
   text-underline-offset: 0.15em;
 }
 
@@ -109,17 +124,15 @@ div.block {
 
 @media (width <= 42em) {
   .profile {
-    margin-inline: 0;
+    margin-inline: max(0px, 1em - 8px);
   }
 
   .profile-icon {
     grid-row: auto;
-    justify-self: end;
     width: 56px;
   }
 
   .profile-links {
-    grid-template-columns: subgrid;
     grid-column: 1 / -1;
   }
 }

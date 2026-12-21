@@ -39,3 +39,7 @@ Aceを更新したら、このREADMEの `ace-builds` のバージョン表記と
 
 [Aceの読み込み処理](src/ace-loader.js) は [AtCoder](https://tatt61880.github.io/atcoder/) と [yukicoder](https://tatt61880.github.io/yukicoder/) の提出一覧でも使っています。
 GitHub Pagesへの公開時に [ビルドスクリプト](.github/scripts/hashfilenames.mjs) が `src-noconflict/hashes.json` を生成するため、Aceの更新時にURLのクエリ文字列を手作業で書き換える必要はありません。
+
+## 作者欄のロゴ
+
+[X](https://about.x.com/ja/who-we-are/brand-toolkit)、[Bluesky](https://bsky.social/about/support/icons)、[GitHub](https://brand.github.com/foundations/logo) のロゴの権利は各社に帰属します。
