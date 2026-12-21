@@ -650,6 +650,7 @@
     const copyAllButton = document.getElementById('copy-all-button');
 
     copyAllButton.addEventListener('click', async () => {
+      const focusAtClick = document.activeElement;
       try {
         await navigator.clipboard.writeText(editor.getValue());
 
@@ -659,7 +660,9 @@
           copyAllButton.textContent = '全コピー';
         }, 1000);
 
-        editor.focus();
+        if (document.activeElement === focusAtClick && (focusAtClick === copyAllButton || focusAtClick === document.body)) {
+          editor.focus();
+        }
       } catch (error) {
         console.error(error);
         alert('コピーに失敗しました。');
