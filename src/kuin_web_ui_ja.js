@@ -190,10 +190,15 @@
     button.textContent = '停止';
     button.classList.add('stoppable');
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !event.isComposing) {
-        event.preventDefault();
-        stopExecution();
+      if (event.key !== 'Escape' || event.isComposing || event.repeat) return;
+      event.preventDefault();
+      // 検索欄からエディタにフォーカスが戻っていても、最初の Esc では検索だけを閉じる。
+      if (editor.searchBox?.active) {
+        event.stopPropagation();
+        editor.searchBox.hide();
+        return;
       }
+      stopExecution();
     };
     document.addEventListener('keydown', onKeyDown, true);
     let result;
