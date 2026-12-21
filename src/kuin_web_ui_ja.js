@@ -556,9 +556,37 @@
     window.addEventListener('blur', clearTimers);
   }
 
+  function enableEditorTabExit() {
+    const field = editor.textInput.getElement();
+    field.setAttribute('aria-describedby', 'editor-tab-help');
+    let escaped = false;
+    const reset = () => {
+      escaped = false;
+    };
+    field.addEventListener('blur', reset);
+    app.elems.src.addEventListener('pointerdown', reset, true);
+    // 通常の Tab は字下げ。Esc 直後だけ Ace に渡さず、ブラウザのフォーカス移動を使う。
+    app.elems.src.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.target !== field || event.key === 'Shift') return;
+        const afterEscape = escaped;
+        reset();
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'Escape' && !event.repeat && !editor.searchBox?.active && !editor.completer?.activated) {
+          escaped = true;
+        } else if (afterEscape && event.key === 'Tab') {
+          event.stopPropagation();
+        }
+      },
+      true,
+    );
+  }
+
   function init(ace) {
     editor = ace.edit(app.elems.src);
     editor.setShowInvisibles(true);
+    enableEditorTabExit();
 
     addRepeatAction(app.elems.button.undo, () => {
       editor.undo();

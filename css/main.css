@@ -62,6 +62,12 @@ h1 {
   }
 }
 
+#editor-tab-help {
+  clear: both;
+  margin: 5px 10px;
+  font-size: 0.9rem;
+}
+
 #input,
 #output {
   font-size: 1rem;
