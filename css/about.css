@@ -94,10 +94,6 @@ div.block {
   object-fit: contain;
 }
 
-.profile-links .x-logo {
-  filter: brightness(0);
-}
-
 .profile-links a {
   display: inline-flex;
   gap: 0.2em;
