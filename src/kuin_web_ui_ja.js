@@ -427,8 +427,23 @@
     const data = e.target.getAttribute('data-pos');
     if (logPositionsValid && data !== null) {
       const pos = JSON.parse(data);
-      editor.gotoLine(pos.row + 1, pos.col, true);
+      editor.gotoLine(pos.row + 1, pos.col);
+      editor.renderer.scrollCursorIntoView();
       editor.focus();
+      // Ace 内で移動した後、エディタ自体が画面からはみ出している場合も行全体を見せる。
+      requestAnimationFrame(() => {
+        if (!editor.isFocused() || !logPositionsValid || editor.getCursorPosition().row !== pos.row) return;
+        const { renderer } = editor;
+        // Ace の pageY は getBoundingClientRect() と同じく画面左上を基準とする。
+        const { pageY: lineTop } = renderer.textToScreenCoordinates(pos.row, pos.col);
+        const top = window.visualViewport?.offsetTop ?? 0;
+        const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
+        if (lineTop < top) {
+          window.scrollBy(0, Math.floor(lineTop - top) - 4);
+        } else if (lineTop + renderer.lineHeight > bottom) {
+          window.scrollBy(0, Math.ceil(lineTop + renderer.lineHeight - bottom) + 4);
+        }
+      });
     }
   }
 
