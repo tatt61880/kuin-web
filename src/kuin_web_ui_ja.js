@@ -529,6 +529,18 @@
       }, firstDelay);
     });
 
+    // ポインターキャプチャ中はボタン外でもイベントが届くため、Del は座標で離脱を判定する。
+    const isInside = (event) => {
+      if (!options.cancelOnLeave) return true;
+      const rect = button.getBoundingClientRect();
+      return event.clientX >= rect.left && event.clientX < rect.right && event.clientY >= rect.top && event.clientY < rect.bottom;
+    };
+    button.addEventListener('pointermove', (event) => {
+      if (event.pointerId === pointerId && !isInside(event)) {
+        clearTimers();
+        button.releasePointerCapture(event.pointerId);
+      }
+    });
     button.addEventListener('pointerup', (event) => {
       if (event.pointerId !== pointerId) {
         return;
@@ -536,7 +548,7 @@
 
       clearTimers();
 
-      if (!repeated && !button.disabled) {
+      if (!repeated && !button.disabled && isInside(event)) {
         action();
       }
     });
@@ -617,10 +629,14 @@
         continue;
       }
 
-      addRepeatAction(button, () => {
-        action();
-        editor.focus();
-      });
+      addRepeatAction(
+        button,
+        () => {
+          action();
+          editor.focus();
+        },
+        { cancelOnLeave: buttonId === 'key-del' },
+      );
     }
 
     const copyAllButton = document.getElementById('copy-all-button');
