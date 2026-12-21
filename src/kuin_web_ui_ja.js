@@ -523,9 +523,9 @@
       }
     });
 
-    // ポインターでは pointerup で実行済み。キーボードなどのクリックだけを扱う。
+    // タッチでも detail が 0 の場合がある。ポインターは pointerup で処理済み。
     button.addEventListener('click', (event) => {
-      if (event.detail === 0) {
+      if (event.detail === 0 && !event.pointerType) {
         action();
       }
     });
