@@ -10,6 +10,7 @@
   let editor;
   let isButtonEnable = false;
   let stopExecution = null;
+  let sharedRevision = 0;
   let outputUrl = null;
   let versionOfKuin = '';
   const errorMarkers = [];
@@ -56,6 +57,13 @@
     button.addEventListener('lostpointercapture', release);
   }
 
+  function clearResults() {
+    app.invalidatePageRun();
+    removeLog();
+    app.elems.kBody.textContent = '';
+    app.elems.output.value = '';
+  }
+
   async function onClick() {
     if (stopExecution) {
       stopExecution();
@@ -65,29 +73,29 @@
       return;
     }
     disableButton();
-    app.invalidatePageRun();
-    removeLog();
-    app.elems.kBody.textContent = '';
-    app.elems.output.value = '';
+    clearResults();
+    const revision = sharedRevision;
     try {
       // 初回の読み込み中に編集されても、実行と共有には同じ内容を使う。
       const source = editor.getValue();
       const input = app.elems.input.value;
       const platform = app.elems.platform.value;
       updateTweetButton(encodeURIComponent(source), encodeURIComponent(input));
-      await loadCompiler();
+      await loadCompiler(revision);
 
       // 処理を続ける前に現時点までのメッセージを画面に反映させる。
       await new Promise((resolve) => setTimeout(resolve, 0));
+      if (revision !== sharedRevision) return;
       const code = compile(source, platform);
       if (platform === 'run') {
         if (code !== '') {
-          await runProgram(source, code, input);
+          await runProgram(source, code, input, revision);
         }
       } else {
         app.elems.output.value = code;
       }
     } catch (error) {
+      if (revision !== sharedRevision) return;
       console.error(error);
       addLog(`処理に失敗しました。\n${error.message ?? error}`);
     } finally {
@@ -95,7 +103,7 @@
     }
   }
 
-  async function loadCompiler() {
+  async function loadCompiler(revision) {
     if (typeof window.kuin !== 'function') {
       const scriptName = 'kuin_ja.js';
       addLog(scriptName + ' のロード中。');
@@ -116,6 +124,7 @@
         };
         document.head.appendChild(script);
       });
+      if (revision !== sharedRevision) return;
       addLog(scriptName + ' のロード完了。');
     }
 
@@ -155,7 +164,7 @@
     return code;
   }
 
-  async function runProgram(source, code, input) {
+  async function runProgram(source, code, input, revision) {
     const reportError = (error) => addLog(`実行時エラー: ${error}`);
     const worker = app.createCuiWorker(source, code);
     if (!worker) {
@@ -243,10 +252,11 @@
       button.classList.remove('stoppable');
       if (timer !== null) {
         clearTimeout(timer);
-        showPreview();
+        if (revision === sharedRevision) showPreview();
       }
     }
 
+    if (revision !== sharedRevision) return;
     if (result === null) {
       addLog('実行を停止しました。');
     } else if (result.fallback) {
@@ -420,14 +430,17 @@
 
     const copyButton = document.getElementById('copy-url-button');
     copyButton.disabled = srcEncoded === null;
-    copyButton.onclick = async () => {
+    copyButton.textContent = 'URLをコピー';
+    copyButton.onclick = async function copyUrl() {
       try {
         await navigator.clipboard.writeText(url.href);
+        if (copyButton.onclick !== copyUrl) return;
         copyButton.textContent = 'コピーしました';
         setTimeout(() => {
-          copyButton.textContent = 'URLをコピー';
+          if (copyButton.onclick === copyUrl) copyButton.textContent = 'URLをコピー';
         }, 1000);
       } catch {
+        if (copyButton.onclick !== copyUrl) return;
         window.prompt('URLを手動でコピーしてください。', url.href);
       }
     };
@@ -623,6 +636,11 @@
     window.addEventListener('hashchange', () => {
       const params = new URLSearchParams(location.hash.slice(1));
       if (params.has(PARAM_NAME.SRC)) {
+        // 手編集では最後に実行した内容を共有。別の共有URLを開いたときだけ前の処理を破棄する。
+        sharedRevision++;
+        stopExecution?.();
+        clearResults();
+        updateTweetButton(null, null);
         restoreSharedCode(params);
       }
     });
