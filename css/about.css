@@ -8,7 +8,9 @@ body {
 
 #contents {
   position: relative;
+  box-sizing: border-box;
   max-width: 870px;
+  padding-inline: 10px;
   margin: 0 auto;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -24,17 +26,21 @@ h2 {
   font-weight: bold;
   color: #ffffff;
   text-align: center;
-  text-indent: 0;
   background-color: #cc9fd8;
 }
 
-div.block {
-  padding: 3px 8px;
-  margin: 10px;
-  text-indent: 1em;
-  background-color: #ffffff;
-  border: solid 2px #c6dc82;
-  border-radius: 6px;
+.block {
+  font-size: 80%;
+}
+
+hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: 2px solid #c6dc82;
+}
+
+#contents > p {
+  margin: 5px 0;
 }
 
 .weak {
@@ -48,10 +54,9 @@ div.block {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.375em 1em;
   align-items: center;
-  margin: 10px 40px;
+  margin: 10px 0;
   font-size: 0.9rem;
   line-height: 1.8;
-  text-indent: 0;
 }
 
 .profile-icon {
@@ -119,10 +124,6 @@ div.block {
 }
 
 @media (width <= 42em) {
-  .profile {
-    margin-inline: max(0px, 1em - 8px);
-  }
-
   .profile-icon {
     grid-row: auto;
     width: 56px;
