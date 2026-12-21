@@ -27,12 +27,20 @@
     app.elems.log.addEventListener('click', selectLog);
 
     app.elems.button.execute.addEventListener('click', onClick);
+    // Ace の取得中に入力した内容や、ブラウザが既に復元した内容を上書きしない。
+    const input = app.elems.input;
+    let inputEdited = false;
+    const markEdited = () => {
+      inputEdited = true;
+    };
+    input.addEventListener('input', markEdited, { once: true });
     const ace = await window.loadKuinAce?.();
+    input.removeEventListener('input', markEdited);
     if (!ace) {
       addLog('エディタを読み込めませんでした。ページを再読み込みしてください。');
       return;
     }
-    init(ace);
+    init(ace, inputEdited || input.value !== input.defaultValue);
     enableButton();
   });
 
@@ -461,12 +469,12 @@
     window.twttr?.widgets?.load();
   }
 
-  function restoreSharedCode(params) {
+  function restoreSharedCode(params, preserveInput = false) {
     const src = params.get(PARAM_NAME.SRC);
     if (src !== null) {
       editor.setValue(src, -1);
     }
-    if (src !== null || params.has(PARAM_NAME.INPUT)) {
+    if (!preserveInput && (src !== null || params.has(PARAM_NAME.INPUT))) {
       app.elems.input.value = params.get(PARAM_NAME.INPUT) ?? '';
     }
   }
@@ -595,7 +603,7 @@
     );
   }
 
-  function init(ace) {
+  function init(ace, inputEdited) {
     editor = ace.edit(app.elems.src);
     editor.setShowInvisibles(true);
     enableEditorTabExit();
@@ -681,7 +689,8 @@
 
     // 従来の ?src= 形式では、エンコードされていない + も文字として扱う。
     const fragment = new URLSearchParams(location.hash.slice(1));
-    restoreSharedCode(fragment.has(PARAM_NAME.SRC) ? fragment : new URLSearchParams(location.search.replaceAll('+', '%2B')));
+    const initial = fragment.has(PARAM_NAME.SRC) ? fragment : new URLSearchParams(location.search.replaceAll('+', '%2B'));
+    restoreSharedCode(initial, inputEdited);
     window.addEventListener('hashchange', () => {
       const params = new URLSearchParams(location.hash.slice(1));
       if (params.has(PARAM_NAME.SRC)) {
