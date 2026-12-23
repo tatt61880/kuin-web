@@ -19,17 +19,16 @@
   dialog.append(close);
   document.body.append(dialog);
 
-  // images/kuin.png の輪郭を120×120の座標でたどり、腰を境に分ける。
+  // images/kuin.png の輪郭を120×120の座標でたどる。
   const lower = new Path2D(
-    'M39 64 Q34 80 27 88 L7 109 Q3 118 14 114 L35 112 Q36 121 54 119 L88 116 ' +
-      'Q98 115 97 110 Q98 104 65 104 L65 98 Q79 94 66 64 Z ' +
-      'M17 108 L31 93 L37 102 L37 106 Z M48 106 L48 102 L54 102 L54 106 Z',
+    'M39 64 Q34 80 30 90 L37 102 L37 106 L9 109 Q4 110 6 114 Q7 116 14 114 ' +
+      'L35 112 Q36 121 54 119 L88 116 Q98 115 97 110 Q98 104 65 104 L65 98 Q79 94 66 64 Z ' +
+      'M48 106 L48 102 L54 102 L54 106 Z',
   );
   const upper = new Path2D(
-    'M39 65 L43 55 Q26 53 27 36 Q30 11 51 10 C51 -3 75 -1 75 10 Q58 3 60 11 ' +
-      'Q73 15 75 34 L80 42 L86 40 C84 32 98 18 106 24 C119 34 119 76 96 97 ' +
-      'Q104 53 94 46 L66 61 L66 65 Z',
+    'M39 65 L43 55 Q26 53 27 36 Q30 11 51 10 C51 -3 75 -1 75 10 Q58 3 60 11 Q73 15 75 34 L80 42 Q85 49 76 55 L66 61 L66 65 Z',
   );
+  const scythe = new Path2D('M6 109 L86 40 C84 32 98 18 106 24 C119 34 119 76 96 97 Q104 53 92 46 L12 115 Q2 117 6 109 Z');
   const enable = () => {
     trigger.disabled = !icon.naturalWidth;
   };
@@ -246,6 +245,7 @@
     ctx.fillStyle = '#db5671';
     ctx.fill(lower, 'evenodd');
     // 足元を動かさず、上体を傾ける。
+    ctx.save();
     ctx.translate(52.5, 64);
     ctx.beginPath();
     ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
@@ -253,6 +253,13 @@
     ctx.rotate(-0.51 * bow);
     ctx.translate(-52.5, -64);
     ctx.fill(upper);
+    ctx.restore();
+
+    // 柄の左端を地面に置いたまま、柄と刃を一体で傾ける。
+    ctx.translate(9, 112);
+    ctx.rotate(-0.2 * bow);
+    ctx.translate(-9, -112);
+    ctx.fill(scythe);
     ctx.restore();
     if (t < 1.76) {
       ctx.globalAlpha *= 1 - ease((t - 1.6) / 0.16);
