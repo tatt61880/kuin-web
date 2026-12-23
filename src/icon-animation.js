@@ -1,0 +1,182 @@
+(function () {
+  'use strict';
+
+  const trigger = document.querySelector('.icon-trigger');
+  const icon = trigger.querySelector('img');
+  const dialog = document.createElement('dialog');
+  const close = document.createElement('button');
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!dialog.showModal || !ctx) return;
+
+  dialog.className = 'icon-animation';
+  dialog.setAttribute('aria-label', '上からシルエットを描いて一礼します');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'アニメーションを閉じる');
+  canvas.setAttribute('aria-hidden', 'true');
+  close.append(canvas);
+  dialog.append(close);
+  document.body.append(dialog);
+
+  // images/kuin.png の輪郭を120×120の座標でたどり、腰を境に分ける。
+  const lower = new Path2D(
+    'M39 64 Q34 80 27 88 L7 109 Q3 118 14 114 L35 112 Q36 121 54 119 L88 116 ' +
+      'Q98 115 97 110 Q98 104 65 104 L65 98 Q79 94 66 64 Z ' +
+      'M17 108 L31 93 L37 102 L37 106 Z M48 106 L48 102 L54 102 L54 106 Z',
+  );
+  const upper = new Path2D(
+    'M39 65 L43 55 Q26 53 27 36 Q30 11 51 10 C51 -3 75 -1 75 10 Q58 3 60 11 ' +
+      'Q73 15 75 34 L80 42 L86 40 C84 32 98 18 106 24 C119 34 119 76 96 97 ' +
+      'Q104 53 94 46 L66 61 L66 65 Z',
+  );
+  const enable = () => {
+    trigger.disabled = !icon.naturalWidth;
+  };
+  if (icon.complete) enable();
+  else icon.addEventListener('load', enable, { once: true });
+  trigger.addEventListener('click', play);
+
+  const mix = (a, b, v) => a + (b - a) * v;
+  function ease(t) {
+    const u = Math.max(0, Math.min(1, t));
+    return u * u * (3 - 2 * u);
+  }
+
+  function play(event) {
+    if (dialog.open) return;
+    const from = icon.getBoundingClientRect();
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const { scrollX, scrollY } = window;
+    const controller = new AbortController();
+    const { signal } = controller;
+    dialog.classList.toggle('from-pointer', event.detail > 0);
+    dialog.showModal();
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    const density = Math.min(devicePixelRatio, 2, 2880 / Math.max(w, h));
+    canvas.width = Math.round(w * density);
+    canvas.height = Math.round(h * density);
+    icon.style.visibility = 'hidden';
+    dialog.addEventListener('click', stop, { signal });
+    dialog.addEventListener('cancel', stop, { signal });
+    // 実行中のプログラムへ閉じるための Esc を渡さない。
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          stop();
+        } else if (e.key === 'Tab') stop();
+      },
+      { capture: true, signal },
+    );
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (window.scrollX !== scrollX || window.scrollY !== scrollY) stop();
+      },
+      { signal },
+    );
+    for (const type of ['resize', 'orientationchange', 'pagehide']) window.addEventListener(type, stop, { signal });
+    motion.addEventListener('change', stop, { signal });
+    document.addEventListener('visibilitychange', stop, { signal });
+
+    const start = performance.now();
+    let frame;
+    let timer;
+    tick(start);
+
+    function tick(now) {
+      const duration = 3.4;
+      const t = motion.matches ? 1.8 : Math.max(0, (now - start) / 1000);
+      if (t >= duration) return stop();
+      const fade = ease(Math.min(t, duration - t) / 0.36);
+      dialog.style.backgroundColor = 'rgb(255 255 255 / ' + fade + ')';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.scale(density, density);
+      const x = mix(from.left + from.width / 2, w / 2, fade);
+      const y = mix(from.top + from.height / 2, h / 2, fade);
+      ctx.translate(x, y);
+      const side = mix(from.width, Math.min(w * 0.66, h * 0.66, 300), fade);
+      ctx.scale(side / 120, side / 120);
+      ctx.translate(-60, -60);
+      scan(t, fade);
+      ctx.restore();
+      if (motion.matches) timer = setTimeout(stop, 1600);
+      else frame = requestAnimationFrame(tick);
+    }
+
+    function stop() {
+      controller.abort();
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      dialog.close();
+      icon.style.removeProperty('visibility');
+      canvas.width = 0;
+    }
+  }
+
+  function scan(t, fade) {
+    if (fade < 1) {
+      ctx.globalAlpha = 1 - fade;
+      ctx.drawImage(icon, 0, 0, 120, 120);
+    }
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#f4fff7';
+    ctx.fillRect(-16, -16, 152, 152);
+    ctx.lineWidth = 0.35;
+    ctx.strokeStyle = '#cee9df';
+    ctx.beginPath();
+    for (let j = -12; j <= 132; j += 12) {
+      ctx.moveTo(-16, j);
+      ctx.lineTo(136, j);
+      ctx.moveTo(j, -16);
+      ctx.lineTo(j, 136);
+    }
+    ctx.stroke();
+    ctx.lineWidth = 1.65;
+    ctx.strokeStyle = '#8962b9';
+    for (const x of [-16, 136])
+      for (const y of [-16, 136]) {
+        ctx.beginPath();
+        ctx.moveTo(x + (x < 0 ? 13 : -13), y);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x, y + (y < 0 ? 13 : -13));
+        ctx.stroke();
+      }
+    const line = -10 + 140 * ease((t - 0.35) / 1.32);
+    const bow = ease((t - 1.82) / 0.42) - ease((t - 2.41) / 0.46);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-16, -16, 152, line + 16);
+    ctx.clip();
+    ctx.fillStyle = '#db5671';
+    ctx.fill(lower, 'evenodd');
+    // 足元を動かさず、上体を傾ける。
+    ctx.translate(52.5, 64);
+    ctx.beginPath();
+    ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(-0.51 * bow);
+    ctx.translate(-52.5, -64);
+    ctx.fill(upper);
+    ctx.restore();
+    if (t < 1.76) {
+      ctx.globalAlpha *= 1 - ease((t - 1.6) / 0.16);
+      const glow = ctx.createLinearGradient(0, line - 14, 0, line);
+      glow.addColorStop(0, 'rgb(48 211 133 / 0)');
+      glow.addColorStop(1, 'rgb(48 211 133 / 0.52)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(-11, Math.max(-16, line - 14), 142, Math.min(14, line + 16));
+      ctx.fillStyle = '#008956';
+      ctx.fillRect(-12, line - 0.65, 144, 1.3);
+      for (const x of [-12, 132]) {
+        ctx.beginPath();
+        ctx.arc(x, line, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+})();

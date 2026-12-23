@@ -125,11 +125,16 @@ button {
   background-color: rgb(0 255 0);
 }
 
-img.favicon {
-  width: 16px;
-  height: 16px;
+.favicon {
+  position: relative;
   margin: 0 5px;
   vertical-align: middle;
+}
+
+.favicon::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
 }
 
 div.flex {
