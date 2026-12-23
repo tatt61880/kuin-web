@@ -82,16 +82,18 @@
     motion.addEventListener('change', stop, { signal });
     document.addEventListener('visibilitychange', stop, { signal });
 
+    const fadeDuration = 0.36;
     const start = performance.now();
     let frame;
     let timer;
+    let still;
     tick(start);
 
     function tick(now) {
       const duration = author ? 4.2 : 3.4;
       const t = motion.matches ? 3 : Math.max(0, (now - start) / 1000);
       if (t >= duration) return stop();
-      const fade = ease(Math.min(t, duration - t) / 0.36);
+      const fade = ease(Math.min(t, duration - t) / fadeDuration);
       dialog.style.backgroundColor = 'rgb(255 255 255 / ' + fade + ')';
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
@@ -103,10 +105,12 @@
         const scale = Math.min(w / 640, h / 500, 1);
         runExample(t, fade, scale, from.width);
       } else {
-        const side = mix(from.width, Math.min(w * 0.66, h * 0.66, 300), fade);
+        const maxSide = Math.min(w * 0.66, h * 0.66, 300);
+        const side = mix(from.width, maxSide, fade);
+        if (t > duration - fadeDuration && still === undefined) still = createSilhouette(Math.ceil(maxSide * density));
         ctx.scale(side / 120, side / 120);
         ctx.translate(-60, -60);
-        scan(t, fade);
+        scan(t, fade, still);
       }
       ctx.restore();
       if (motion.matches) timer = setTimeout(stop, 1600);
@@ -120,6 +124,7 @@
       dialog.close();
       icon.style.removeProperty('visibility');
       canvas.width = 0;
+      if (still) still.width = 0;
     }
   }
 
@@ -208,7 +213,39 @@
     }
   }
 
-  function scan(t, fade) {
+  // フェード中に腰や鎌の重なりだけが濃くならないよう、直立姿勢を再生ごとに一度だけ不透明で描く。
+  function createSilhouette(size) {
+    const layer = document.createElement('canvas');
+    layer.width = layer.height = size;
+    const brush = layer.getContext('2d');
+    if (!brush) return null;
+    brush.scale(size / 120, size / 120);
+    drawSilhouette(brush, 0);
+    return layer;
+  }
+
+  function drawSilhouette(ctx, bow) {
+    ctx.fillStyle = '#db5671';
+    ctx.fill(lower, 'evenodd');
+    // 足元を動かさず、上体を傾ける。
+    ctx.save();
+    ctx.translate(52.5, 64);
+    ctx.beginPath();
+    ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(-0.51 * bow);
+    ctx.translate(-52.5, -64);
+    ctx.fill(upper);
+    ctx.restore();
+
+    // 柄の左端を地面に置いたまま、柄と刃を一体で傾ける。
+    ctx.translate(9, 112);
+    ctx.rotate(-0.2 * bow);
+    ctx.translate(-9, -112);
+    ctx.fill(scythe);
+  }
+
+  function scan(t, fade, still) {
     if (fade < 1) {
       ctx.globalAlpha = 1 - fade;
       ctx.drawImage(icon, 0, 0, 120, 120);
@@ -242,24 +279,8 @@
     ctx.beginPath();
     ctx.rect(-16, -16, 152, line + 16);
     ctx.clip();
-    ctx.fillStyle = '#db5671';
-    ctx.fill(lower, 'evenodd');
-    // 足元を動かさず、上体を傾ける。
-    ctx.save();
-    ctx.translate(52.5, 64);
-    ctx.beginPath();
-    ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.rotate(-0.51 * bow);
-    ctx.translate(-52.5, -64);
-    ctx.fill(upper);
-    ctx.restore();
-
-    // 柄の左端を地面に置いたまま、柄と刃を一体で傾ける。
-    ctx.translate(9, 112);
-    ctx.rotate(-0.2 * bow);
-    ctx.translate(-9, -112);
-    ctx.fill(scythe);
+    if (still) ctx.drawImage(still, 0, 0, 120, 120);
+    else drawSilhouette(ctx, bow);
     ctx.restore();
     if (t < 1.76) {
       ctx.globalAlpha *= 1 - ease((t - 1.6) / 0.16);
