@@ -61,6 +61,11 @@ hr {
 
 .profile-icon {
   grid-row: span 2;
+  width: 100px;
+}
+
+.profile-icon img {
+  width: 100%;
   height: auto;
 }
 

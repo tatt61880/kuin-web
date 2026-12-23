@@ -2,6 +2,7 @@
   'use strict';
 
   const trigger = document.querySelector('.icon-trigger');
+  const author = trigger.classList.contains('profile-icon');
   const icon = trigger.querySelector('img');
   const dialog = document.createElement('dialog');
   const close = document.createElement('button');
@@ -10,7 +11,7 @@
   if (!dialog.showModal || !ctx) return;
 
   dialog.className = 'icon-animation';
-  dialog.setAttribute('aria-label', '上からシルエットを描いて一礼します');
+  dialog.setAttribute('aria-label', author ? 'Kuinのコードを入力し、実行するとTattが現れます' : '上からシルエットを描いて一礼します');
   close.type = 'button';
   close.setAttribute('aria-label', 'アニメーションを閉じる');
   canvas.setAttribute('aria-hidden', 'true');
@@ -88,8 +89,8 @@
     tick(start);
 
     function tick(now) {
-      const duration = 3.4;
-      const t = motion.matches ? 1.8 : Math.max(0, (now - start) / 1000);
+      const duration = author ? 4.2 : 3.4;
+      const t = motion.matches ? 3 : Math.max(0, (now - start) / 1000);
       if (t >= duration) return stop();
       const fade = ease(Math.min(t, duration - t) / 0.36);
       dialog.style.backgroundColor = 'rgb(255 255 255 / ' + fade + ')';
@@ -99,10 +100,15 @@
       const x = mix(from.left + from.width / 2, w / 2, fade);
       const y = mix(from.top + from.height / 2, h / 2, fade);
       ctx.translate(x, y);
-      const side = mix(from.width, Math.min(w * 0.66, h * 0.66, 300), fade);
-      ctx.scale(side / 120, side / 120);
-      ctx.translate(-60, -60);
-      scan(t, fade);
+      if (author) {
+        const scale = Math.min(w / 640, h / 500, 1);
+        runExample(t, fade, scale, from.width);
+      } else {
+        const side = mix(from.width, Math.min(w * 0.66, h * 0.66, 300), fade);
+        ctx.scale(side / 120, side / 120);
+        ctx.translate(-60, -60);
+        scan(t, fade);
+      }
       ctx.restore();
       if (motion.matches) timer = setTimeout(stop, 1600);
       else frame = requestAnimationFrame(tick);
@@ -115,6 +121,91 @@
       dialog.close();
       icon.style.removeProperty('visibility');
       canvas.width = 0;
+    }
+  }
+
+  // about.html 内だけで、エディタの入力と実行結果を描く。
+  function runExample(t, fade, scale, original) {
+    const run = ease((t - 2.06) / 0.16) - ease((t - 2.32) / 0.18);
+    const result = ease((t - 2.38) / 0.32);
+    const ink = '#302844';
+    const violet = '#694497';
+    const mono = '30px ui-monospace, monospace';
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = fade;
+    ctx.translate(-300, -220);
+    ctx.beginPath();
+    ctx.roundRect(1, 1, 598, 438, 18);
+    ctx.fillStyle = 'white';
+    ctx.fill();
+    ctx.strokeStyle = '#8962b9';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = '#f1ebfb';
+    ctx.fillRect(0, 0, 600, 67);
+    ctx.fillStyle = violet;
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText('kuin-web', 24, 44);
+
+    ctx.save();
+    ctx.translate(474, 10 + 3 * run);
+    ctx.fillStyle = run > 0.5 ? '#13703f' : '#aaffaa';
+    ctx.strokeStyle = '#197c46';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 106, 46, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = run > 0.5 ? 'white' : '#155331';
+    ctx.beginPath();
+    ctx.moveTo(14, 12);
+    ctx.lineTo(31, 23);
+    ctx.lineTo(14, 34);
+    ctx.fill();
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('実行', 42, 32);
+    ctx.restore();
+
+    ctx.font = mono;
+    ctx.fillStyle = '#807296';
+    for (let i = 1; i <= 3; i++) ctx.fillText(i, 22, 66 + 47 * i);
+    ctx.fillStyle = violet;
+    ctx.fillText('func', 72, 113);
+    ctx.fillText('end func', 72, 207);
+    ctx.fillStyle = ink;
+    ctx.fillText(' main()', 72 + ctx.measureText('func').width, 113);
+    const code = 'do cui@print("Tatt")';
+    const count = Math.max(0, Math.floor((t - 0.47) * 15));
+    let x = 106;
+    for (let i = 0; i < Math.min(count, code.length); i++) {
+      ctx.fillStyle = i < 2 ? violet : i >= 13 && i <= 18 ? '#bf305c' : ink;
+      ctx.fillText(code[i], x, 160);
+      x += ctx.measureText(code[i]).width;
+    }
+    if (t < 2.09) {
+      ctx.fillStyle = violet;
+      ctx.fillRect(x + 2, 132, 3, 34);
+    }
+    ctx.fillStyle = '#c6dc82';
+    ctx.fillRect(0, 236, 600, 2);
+    if (result > 0) {
+      ctx.globalAlpha *= result;
+      ctx.fillStyle = ink;
+      ctx.font = 'bold 74px ui-monospace, monospace';
+      ctx.fillText('Tatt', 304, 361);
+    }
+    ctx.restore();
+
+    if (result > 0) {
+      const hop = 0.12 * Math.sin(Math.PI * ease((t - 2.45) / 0.44));
+      const size = mix(original, scale * 142 * (result + hop), fade);
+      ctx.globalAlpha = result;
+      ctx.drawImage(icon, -101 * scale * fade - size / 2, mix(original / 2, 189 * scale, fade) - size, size, size);
+    } else if (fade < 1) {
+      ctx.globalAlpha = 1 - fade;
+      ctx.drawImage(icon, -original / 2, -original / 2, original, original);
     }
   }
 
