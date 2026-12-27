@@ -20,6 +20,7 @@
   document.addEventListener('DOMContentLoaded', async function () {
     app.elems.init();
     initHeader();
+    updateShareButtons(null, null);
     document.querySelectorAll('button').forEach(addTouchPressFeedback);
     removeLog();
     app.elems.output.value = '';
@@ -110,7 +111,7 @@
       const source = editor.getValue();
       const input = app.elems.input.value;
       const platform = app.elems.platform.value;
-      updateTweetButton(encodeURIComponent(source), encodeURIComponent(input));
+      updateShareButtons(encodeURIComponent(source), encodeURIComponent(input));
       await loadCompiler(revision);
 
       // 処理を続ける前に現時点までのメッセージを画面に反映させる。
@@ -470,7 +471,7 @@
     }
   }
 
-  function updateTweetButton(srcEncoded, inputEncoded) {
+  function updateShareButtons(srcEncoded, inputEncoded) {
     // 長いコードを含めてもサーバーへのリクエストが長くならないよう、フラグメントに入れる。
     const url = new URL(location.href);
     url.search = '';
@@ -496,15 +497,12 @@
       }
     };
 
-    const elemTweet = document.createElement('a');
-    elemTweet.setAttribute('href', 'https://twitter.com/share');
-    elemTweet.setAttribute('class', 'twitter-share-button');
-    elemTweet.setAttribute('data-text', '"kuin-web"');
-    elemTweet.setAttribute('data-url', url.href);
-    elemTweet.setAttribute('data-hashtags', 'KuinWeb');
-    elemTweet.textContent = 'tweet';
-    app.elems.button.tweet.replaceChildren(elemTweet);
-    window.twttr?.widgets?.load();
+    // 投稿画面に渡す共有URLは「URLをコピー」と同じものを使う。
+    const post = new URL(app.elems.button.tweet.href);
+    post.searchParams.set('text', '"kuin-web"');
+    post.searchParams.set('url', url.href);
+    post.searchParams.set('hashtags', 'KuinWeb');
+    app.elems.button.tweet.href = post.href;
   }
 
   function restoreSharedCode(params, preserveInput = false) {
@@ -739,11 +737,10 @@
         sharedRevision++;
         stopExecution?.();
         clearResults();
-        updateTweetButton(null, null);
+        updateShareButtons(null, null);
         restoreSharedCode(params);
       }
     });
-    updateTweetButton(null, null);
     editor.session.getUndoManager().reset();
   }
 

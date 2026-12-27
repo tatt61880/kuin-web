@@ -40,7 +40,7 @@ body {
   pointer-events: none;
 }
 
-a:not(.page-title):hover {
+a:not(.page-title, #tweet-button):hover {
   opacity: 0.5;
 }
 
@@ -204,27 +204,70 @@ div.flex {
   margin: 5px;
 }
 
-#copy-url-button {
-  min-width: 8rem;
-  min-height: 40px;
-  margin: 5px 5px 0 0;
-  font-size: 1rem;
-  vertical-align: middle;
-  touch-action: manipulation;
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
 
-  &:enabled {
-    cursor: pointer;
-  }
+#copy-url-button,
+#tweet-button {
+  box-sizing: border-box;
+  min-width: 8rem;
+  min-height: 44px;
+  font-size: 1rem;
+  touch-action: manipulation;
+}
+
+#copy-url-button:enabled {
+  cursor: pointer;
 }
 
 #tweet-button {
-  vertical-align: middle;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  font-family: system-ui, sans-serif;
+  font-weight: bold;
+  color: #ffffff;
+  text-decoration: none;
+  background-color: #000000;
+  border: 1px solid transparent;
+  border-radius: 22px;
+}
+
+#tweet-button img {
+  object-fit: contain;
+  filter: invert(1);
+}
+
+#tweet-button:focus-visible {
+  outline: 2px solid #004400;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  #tweet-button:hover {
+    background-color: #30363d;
+  }
+}
+
+@media (forced-colors: active) {
+  #tweet-button img {
+    forced-color-adjust: none;
+    background-color: #ffffff;
+    filter: none;
+  }
 }
 
 /* クリック領域はそのままに、押しているボタンの描画だけを1px下げる。 */
 .editor-buttons button:enabled:is(:active, .touch-pressed),
 .editor-keys button:enabled:is(:active, .touch-pressed),
 #copy-url-button:enabled:is(:active, .touch-pressed),
+#tweet-button:active,
 #execute-button:is(.enable, .stoppable):is(:active, .touch-pressed) {
   filter: url('#button-press-offset');
 }
