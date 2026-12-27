@@ -40,7 +40,7 @@ body {
   pointer-events: none;
 }
 
-a:hover {
+a:not(.page-title):hover {
   opacity: 0.5;
 }
 
@@ -57,6 +57,15 @@ h1 {
   line-height: 1.2;
   border-top: 2px solid #8962b9;
   border-bottom: 2px solid #8962b9;
+}
+
+.page-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-title:focus-visible {
+  outline-offset: -2px;
 }
 
 #src {
