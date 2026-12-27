@@ -104,7 +104,8 @@ hr {
   object-fit: contain;
 }
 
-.profile-links a {
+.profile-links a,
+a[rel~='external'] {
   display: inline-flex;
   gap: 0.2em;
   align-items: center;
@@ -112,12 +113,14 @@ hr {
   text-underline-offset: 0.15em;
 }
 
-.profile-links a::after {
+.profile-links a::after,
+a[rel~='external']::after {
   content: '↗';
 }
 
 @supports (mask: none) {
-  .profile-links a::after {
+  .profile-links a::after,
+  a[rel~='external']::after {
     flex: none;
     width: 1em;
     height: 1em;
