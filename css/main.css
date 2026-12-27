@@ -54,8 +54,7 @@ h1 {
   justify-content: center;
   padding-block: 1px;
   margin: 0;
-  font-size: 1.2rem;
-  background-color: #aaffaa;
+  line-height: 1.2;
   border-top: 2px solid #8962b9;
   border-bottom: 2px solid #8962b9;
 }
@@ -104,6 +103,14 @@ h1 {
   }
 }
 
+h1,
+#execute-button.enable {
+  font-family: system-ui, sans-serif;
+  font-size: 1.25rem;
+  color: #004400;
+  background-color: #aaffaa;
+}
+
 #execute-button.enable,
 #execute-button.stoppable {
   cursor: pointer;
@@ -124,8 +131,6 @@ button {
   }
 
   &.enable {
-    color: #000000;
-    background-color: #aaffaa;
     border: 3px solid #008000;
   }
 
