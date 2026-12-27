@@ -6,6 +6,7 @@
     INPUT: 'input',
   };
   const app = window.app;
+  const header = document.querySelector('h1');
   let logTypeId = '';
   let editor;
   let isButtonEnable = false;
@@ -18,6 +19,9 @@
 
   document.addEventListener('DOMContentLoaded', async function () {
     app.elems.init();
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
+    }).observe(header);
     document.querySelectorAll('button').forEach(addTouchPressFeedback);
     removeLog();
     app.elems.output.value = '';
@@ -436,8 +440,9 @@
         const { renderer } = editor;
         // Ace の pageY は getBoundingClientRect() と同じく画面左上を基準とする。
         const { pageY: lineTop } = renderer.textToScreenCoordinates(pos.row, pos.col);
-        const top = window.visualViewport?.offsetTop ?? 0;
-        const bottom = top + (window.visualViewport?.height ?? window.innerHeight);
+        const viewportTop = window.visualViewport?.offsetTop ?? 0;
+        const top = Math.max(viewportTop, header.getBoundingClientRect().bottom);
+        const bottom = viewportTop + (window.visualViewport?.height ?? window.innerHeight);
         if (lineTop < top) {
           window.scrollBy(0, Math.floor(lineTop - top) - 4);
         } else if (lineTop + renderer.lineHeight > bottom) {

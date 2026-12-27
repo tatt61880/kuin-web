@@ -1,5 +1,13 @@
 @charset "UTF-8";
 
+html {
+  scroll-padding-top: var(--header-height);
+}
+
+html:has(h1 :focus) {
+  scroll-padding-top: 0;
+}
+
 body {
   margin: 0;
   letter-spacing: 0.03em;
@@ -10,7 +18,7 @@ body {
   position: relative;
   width: 650px;
   margin: 0 auto;
-  overflow: hidden;
+  overflow: clip;
   background-color: white;
   border-bottom: 2px solid #8962b9;
 }
@@ -37,6 +45,9 @@ a:hover {
 }
 
 h1 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   margin: 0;
   font-size: 1.2rem;
   text-align: center;
@@ -48,6 +59,9 @@ h1 {
 #src {
   padding: 0;
   margin: 0;
+
+  /* Ace のカーソルや検索欄が固定ヘッダーの上に重ならないようにする。 */
+  isolation: isolate;
 }
 
 #log {
