@@ -504,9 +504,7 @@
 
     // 投稿画面に渡す共有URLは「URLをコピー」と同じものを使う。
     const post = new URL(app.elems.button.tweet.href);
-    post.searchParams.set('text', '"kuin-web"');
-    post.searchParams.set('url', url.href);
-    post.searchParams.set('hashtags', 'KuinWeb');
+    post.searchParams.set('text', `"kuin-web"\n#KuinWeb\n${url.href}`);
     app.elems.button.tweet.href = post.href;
   }
 
