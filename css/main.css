@@ -48,9 +48,13 @@ h1 {
   position: sticky;
   top: 0;
   z-index: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding-block: 1px;
   margin: 0;
   font-size: 1.2rem;
-  text-align: center;
   background-color: #aaffaa;
   border-top: 2px solid #8962b9;
   border-bottom: 2px solid #8962b9;
@@ -137,18 +141,6 @@ button {
   z-index: 4;
   pointer-events: none;
   background-color: rgb(0 255 0);
-}
-
-.favicon {
-  position: relative;
-  margin: 0 5px;
-  vertical-align: middle;
-}
-
-.favicon::after {
-  position: absolute;
-  inset: -4px;
-  content: '';
 }
 
 div.flex {
