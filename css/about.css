@@ -104,6 +104,13 @@ hr {
   object-fit: contain;
 }
 
+@media (forced-colors: active) {
+  .profile-links img {
+    forced-color-adjust: none;
+    background-color: #ffffff;
+  }
+}
+
 .profile-links a,
 a[rel~='external'] {
   display: inline-flex;
