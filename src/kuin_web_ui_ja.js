@@ -111,7 +111,7 @@
       const source = editor.getValue();
       const input = app.elems.input.value;
       const platform = app.elems.platform.value;
-      updateShareButtons(encodeURIComponent(source), encodeURIComponent(input));
+      updateShareButtons(source, input);
       await loadCompiler(revision);
 
       // 処理を続ける前に現時点までのメッセージを画面に反映させる。
@@ -471,17 +471,22 @@
     }
   }
 
-  function updateShareButtons(srcEncoded, inputEncoded) {
+  function encodeShareValue(value) {
+    // X で main() の空の括弧や末尾の記号がリンクから外れないようにする。
+    return encodeURIComponent(value).replace(/[!'()*.~]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+  }
+
+  function updateShareButtons(source, input) {
     // 長いコードを含めてもサーバーへのリクエストが長くならないよう、フラグメントに入れる。
     const url = new URL(location.href);
     url.search = '';
-    url.hash = srcEncoded === null ? '' : `${PARAM_NAME.SRC}=${srcEncoded}`;
-    if (inputEncoded) {
-      url.hash += `&${PARAM_NAME.INPUT}=${inputEncoded}`;
+    url.hash = source === null ? '' : `${PARAM_NAME.SRC}=${encodeShareValue(source)}`;
+    if (input) {
+      url.hash += `&${PARAM_NAME.INPUT}=${encodeShareValue(input)}`;
     }
 
     const copyButton = document.getElementById('copy-url-button');
-    copyButton.disabled = srcEncoded === null;
+    copyButton.disabled = source === null;
     copyButton.textContent = 'URLをコピー';
     copyButton.onclick = async function copyUrl() {
       try {
