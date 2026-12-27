@@ -142,6 +142,10 @@ a[rel~='external']::after {
 }
 
 @media (width <= 42em) {
+  .profile {
+    padding-inline-start: calc(1em - 10px);
+  }
+
   .profile-icon {
     grid-row: auto;
     width: 56px;
