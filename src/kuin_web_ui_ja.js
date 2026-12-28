@@ -508,14 +508,60 @@
     app.elems.button.tweet.href = post.href;
   }
 
-  function restoreSharedCode(params, preserveInput = false) {
-    const src = params.get(PARAM_NAME.SRC);
-    if (src !== null) {
-      editor.setValue(src, -1);
+  function initSharedCode(inputEdited) {
+    const { input } = app.elems;
+    const defaultSource = editor.getValue();
+    // 従来の ?src= 形式では、エンコードされていない + も文字として扱う。
+    const query = new URLSearchParams(location.search.replaceAll('+', '%2B'));
+    const drafts = new Map();
+
+    // 同じ共有URLを新たに開いた場合と、履歴で戻った場合を区別する。
+    // 履歴には再読み込み後も重複しない識別子だけを付け、編集内容はページ内で保持する。
+    function sharedEntryId() {
+      try {
+        if (history.state?.kuinEntryId) return history.state.kuinEntryId;
+        const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+        history.replaceState({ ...history.state, kuinEntryId: id }, '');
+        return id;
+      } catch {
+        // 履歴を変更できない場合も、共有URLごとに復元する。
+        return location.hash;
+      }
     }
-    if (!preserveInput && (src !== null || params.has(PARAM_NAME.INPUT))) {
-      app.elems.input.value = params.get(PARAM_NAME.INPUT) ?? '';
+
+    function readPage() {
+      const fragment = new URLSearchParams(location.hash.slice(1));
+      const shared = fragment.has(PARAM_NAME.SRC);
+      const params = shared ? fragment : query;
+      return {
+        key: shared ? sharedEntryId() : null,
+        source: params.get(PARAM_NAME.SRC) ?? defaultSource,
+        input: params.get(PARAM_NAME.INPUT) ?? input.defaultValue,
+      };
     }
+
+    let current = readPage();
+    if (current.source !== defaultSource) editor.setValue(current.source, -1);
+    if (!inputEdited) input.value = current.input;
+    window.addEventListener('hashchange', () => {
+      const next = readPage();
+      if (next.key === current.key) return;
+
+      const source = editor.getValue();
+      if (source !== current.source || input.value !== current.input) {
+        drafts.set(current.key, { source, input: input.value });
+      }
+      current = next;
+      sharedRevision++;
+      stopExecution?.();
+      clearResults();
+      updateShareButtons(null, null);
+      const draft = drafts.get(next.key) ?? next;
+      drafts.delete(next.key);
+      editor.setValue(draft.source, -1);
+      input.value = draft.input;
+      editor.session.getUndoManager().reset();
+    });
   }
 
   function updateUndoRedoButtons() {
@@ -729,21 +775,7 @@
       queueMicrotask(updateUndoRedoButtons);
     });
 
-    // 従来の ?src= 形式では、エンコードされていない + も文字として扱う。
-    const fragment = new URLSearchParams(location.hash.slice(1));
-    const initial = fragment.has(PARAM_NAME.SRC) ? fragment : new URLSearchParams(location.search.replaceAll('+', '%2B'));
-    restoreSharedCode(initial, inputEdited);
-    window.addEventListener('hashchange', () => {
-      const params = new URLSearchParams(location.hash.slice(1));
-      if (params.has(PARAM_NAME.SRC)) {
-        // 手編集では最後に実行した内容を共有。別の共有URLを開いたときだけ前の処理を破棄する。
-        sharedRevision++;
-        stopExecution?.();
-        clearResults();
-        updateShareButtons(null, null);
-        restoreSharedCode(params);
-      }
-    });
+    initSharedCode(inputEdited);
     editor.session.getUndoManager().reset();
   }
 
