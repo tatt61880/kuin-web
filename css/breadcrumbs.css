@@ -1,0 +1,100 @@
+nav.breadcrumbs,
+nav.breadcrumbs * {
+  box-sizing: border-box;
+}
+
+nav.breadcrumbs {
+  inline-size: fit-content;
+  min-inline-size: 0;
+  max-inline-size: calc(100% - 20px);
+  min-block-size: 28px;
+  padding: 0;
+  margin: 0 10px;
+  font:
+    400 14px/1.4 system-ui,
+    'Noto Sans JP',
+    'Yu Gothic',
+    sans-serif;
+  color: #364662;
+  text-align: left;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.breadcrumbs li {
+  display: flex;
+  gap: 0;
+  align-items: center;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+.breadcrumbs li + li::before {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  margin: 0 6px 0 4px;
+  content: '';
+  border-top: 1.35px solid #75839c;
+  border-right: 1.35px solid #75839c;
+  transform: rotate(45deg);
+}
+
+.breadcrumbs li > a,
+.breadcrumbs li > [aria-current] {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.breadcrumbs li > a {
+  color: #1956ae;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: #1956ae88;
+  text-underline-offset: 3px;
+  background: transparent;
+}
+
+.breadcrumbs li > a:hover {
+  color: #0b387f;
+  text-decoration-color: currentcolor;
+}
+
+.breadcrumbs li > a:focus-visible {
+  outline: 2px solid #154dba;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.breadcrumbs li:first-child > :is(a, span)::before {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  forced-color-adjust: preserve-parent-color;
+  content: '';
+  background-color: currentcolor;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' fill='none'%3E%3Cpath d='M1.7 9.3 10 2l8.3 7.3M4 7.4V17h4.2v-5.6h3.6V17H16V7.4'/%3E%3C/svg%3E");
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}

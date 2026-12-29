@@ -19,6 +19,11 @@ body {
   border-bottom: 2px solid #8962b9;
 }
 
+#contents > .breadcrumbs {
+  max-inline-size: 100%;
+  margin-inline: 0;
+}
+
 h2 {
   padding: 2px 12px;
   margin: 10px 0;

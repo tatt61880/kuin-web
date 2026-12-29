@@ -40,7 +40,7 @@ body {
   pointer-events: none;
 }
 
-a:not(.page-title, #tweet-button):hover {
+a:not(.page-title, #tweet-button, .breadcrumbs a):hover {
   opacity: 0.5;
 }
 
