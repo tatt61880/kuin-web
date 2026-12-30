@@ -40,6 +40,11 @@ Aceを更新したら、このREADMEの `ace-builds` のバージョン表記と
 [Aceの読み込み処理](src/ace-loader.js) は [AtCoder](https://tatt61880.github.io/atcoder/) と [yukicoder](https://tatt61880.github.io/yukicoder/) の提出一覧でも使っています。
 GitHub Pagesへの公開時に [ビルドスクリプト](.github/scripts/hashfilenames.mjs) が `src-noconflict/hashes.json` を生成するため、Aceの更新時にURLのクエリ文字列を手作業で書き換える必要はありません。
 
+## 公開前の確認
+
+`npm ci` の後に `npm run lint` を実行すると、HTMLを検証し、JavaScriptとCSSを自動修正・整形します。
+`npm run lint:check` はファイルを書き換えずに検査します。GitHub Pages には、整形チェックを含む検査に合格したコミットだけを公開します。
+
 ## 作者欄のロゴ
 
 [X](https://about.x.com/ja/who-we-are/brand-toolkit)、[Bluesky](https://bsky.social/about/support/icons)、[GitHub](https://brand.github.com/foundations/logo) のロゴの権利は各社に帰属します。

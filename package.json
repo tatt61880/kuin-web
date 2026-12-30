@@ -14,10 +14,15 @@
   "homepage": "https://tatt61880.github.io/kuin-web/",
   "scripts": {
     "lint": "npm run eslint && npm run html-validate && npm run stylelint && npm run prettier",
-    "eslint": "eslint eslint.config.js ./src/*.js --fix",
+    "lint:check": "npm run eslint:files && npm run html-validate && npm run stylelint:files && npm run format:check",
+    "eslint": "npm run eslint:files -- --fix",
+    "eslint:files": "eslint eslint.config.js \"./src/*.js\" \".github/scripts/*.mjs\"",
     "html-validate": "html-validate \"./*.html\"",
-    "prettier": "prettier --write eslint.config.js \"src/*.js\" \"css/*.css\"",
-    "stylelint": "stylelint ./css/*.css --fix"
+    "prettier": "npm run prettier:files -- --write",
+    "format:check": "npm run prettier:files -- --check",
+    "prettier:files": "prettier eslint.config.js \"src/*.js\" \".github/scripts/*.mjs\" \"css/*.css\"",
+    "stylelint": "npm run stylelint:files -- --fix",
+    "stylelint:files": "stylelint \"./css/*.css\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
