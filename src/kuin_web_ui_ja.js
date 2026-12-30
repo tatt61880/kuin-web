@@ -5,6 +5,7 @@
     SRC: 'src',
     INPUT: 'input',
   };
+  const STORAGE_KEY = 'kuin-web:saved-code';
   const app = window.app;
   const header = document.querySelector('h1');
   let logTypeId = '';
@@ -564,6 +565,153 @@
     });
   }
 
+  function initStorage() {
+    const saveButton = document.getElementById('save-button');
+    const loadButton = document.getElementById('load-button');
+    const deleteButton = document.getElementById('delete-saved-button');
+    const statusElem = document.getElementById('storage-status');
+    const feedbackTimers = new WeakMap();
+
+    function getLocalStorage() {
+      try {
+        return window.localStorage;
+      } catch {
+        return null;
+      }
+    }
+
+    function canAccessStorage() {
+      const storage = getLocalStorage();
+      if (!storage) return false;
+      try {
+        storage.getItem(STORAGE_KEY);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function readSavedCode() {
+      const storage = getLocalStorage();
+      if (!storage) return null;
+      try {
+        const raw = storage.getItem(STORAGE_KEY);
+        if (raw === null) return null;
+        const data = JSON.parse(raw);
+        if (data === null || typeof data !== 'object' || typeof data.source !== 'string') {
+          return null;
+        }
+        return {
+          source: data.source,
+          input: typeof data.input === 'string' ? data.input : '',
+          savedAt: typeof data.savedAt === 'number' && Number.isFinite(data.savedAt) ? data.savedAt : null,
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function showButtonFeedback(button, defaultLabel, feedbackLabel) {
+      clearTimeout(feedbackTimers.get(button));
+      button.textContent = feedbackLabel;
+      const timerId = setTimeout(() => {
+        button.textContent = defaultLabel;
+        feedbackTimers.delete(button);
+      }, 1000);
+      feedbackTimers.set(button, timerId);
+    }
+
+    function updateStorageUi(message) {
+      if (!canAccessStorage()) {
+        saveButton.disabled = true;
+        loadButton.disabled = true;
+        deleteButton.disabled = true;
+        statusElem.textContent = message ?? 'ブラウザの保存領域（localStorage）を利用できません。';
+        return;
+      }
+
+      saveButton.disabled = false;
+      const saved = readSavedCode();
+      const hasSaved = saved !== null;
+      loadButton.disabled = !hasSaved;
+      deleteButton.disabled = !hasSaved;
+
+      if (message) {
+        statusElem.textContent = message;
+      } else if (hasSaved) {
+        statusElem.textContent =
+          saved.savedAt !== null
+            ? `このブラウザに保存済み（${new Date(saved.savedAt).toLocaleString('ja-JP')}）`
+            : 'このブラウザに保存済みです。';
+      } else {
+        statusElem.textContent = 'このブラウザにコードと標準入力を保存できます（未保存）。';
+      }
+    }
+
+    saveButton.addEventListener('click', () => {
+      const storage = getLocalStorage();
+      if (!storage) {
+        updateStorageUi();
+        return;
+      }
+      const payload = {
+        source: editor.getValue(),
+        input: app.elems.input.value,
+        savedAt: Date.now(),
+      };
+      try {
+        storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (error) {
+        console.error(error);
+        updateStorageUi('保存に失敗しました。容量上限やブラウザの設定を確認してください。');
+        return;
+      }
+      updateStorageUi();
+      showButtonFeedback(saveButton, '保存', '保存完了');
+    });
+
+    loadButton.addEventListener('click', () => {
+      const saved = readSavedCode();
+      if (saved === null) {
+        updateStorageUi('保存データが見つかりません。');
+        return;
+      }
+      sharedRevision++;
+      stopExecution?.();
+      clearResults();
+      updateShareButtons(null, null);
+      editor.setValue(saved.source, -1);
+      app.elems.input.value = saved.input;
+      updateStorageUi();
+      showButtonFeedback(loadButton, '読込', '読込完了');
+    });
+
+    deleteButton.addEventListener('click', () => {
+      const storage = getLocalStorage();
+      if (storage) {
+        try {
+          storage.removeItem(STORAGE_KEY);
+        } catch (error) {
+          console.error(error);
+          updateStorageUi('保存データの削除に失敗しました。');
+          return;
+        }
+      }
+      if (document.activeElement === deleteButton) {
+        saveButton.focus();
+      }
+      updateStorageUi('保存データを削除しました。');
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        updateStorageUi();
+      }
+    });
+
+    updateStorageUi();
+  }
+
   function updateUndoRedoButtons() {
     const undoManager = editor.session.getUndoManager();
 
@@ -776,6 +924,7 @@
     });
 
     initSharedCode(inputEdited);
+    initStorage();
     editor.session.getUndoManager().reset();
   }
 

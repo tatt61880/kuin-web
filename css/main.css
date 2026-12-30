@@ -234,6 +234,37 @@ div.flex {
   cursor: pointer;
 }
 
+.storage {
+  margin: 12px 5px 5px;
+}
+
+.storage-status {
+  margin: 0;
+}
+
+.storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#save-button,
+#load-button,
+#delete-saved-button {
+  box-sizing: border-box;
+  min-width: 5.5rem;
+  min-height: 44px;
+  font-size: 1rem;
+  touch-action: manipulation;
+}
+
+#save-button:enabled,
+#load-button:enabled,
+#delete-saved-button:enabled {
+  cursor: pointer;
+}
+
 #tweet-button {
   display: inline-flex;
   gap: 6px;
@@ -277,6 +308,7 @@ div.flex {
 .editor-buttons button:enabled:is(:active, .touch-pressed),
 .editor-keys button:enabled:is(:active, .touch-pressed),
 #copy-url-button:enabled:is(:active, .touch-pressed),
+.storage-actions button:enabled:is(:active, .touch-pressed),
 #tweet-button:active,
 #execute-button:is(.enable, .stoppable):is(:active, .touch-pressed) {
   filter: url('#button-press-offset');
