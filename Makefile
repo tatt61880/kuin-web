@@ -1,5 +1,6 @@
 all: node_modules/.package-lock.json
 	npm run lint
+	npm test
 
 .PHONY: all
 
