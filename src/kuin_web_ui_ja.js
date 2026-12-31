@@ -760,7 +760,7 @@
 
   function enableButton() {
     isButtonEnable = true;
-    app.elems.button.execute.innerHTML = '処理開始' + '<img src="./images/kuin.png?2023.01.09" width="28" height="28" />';
+    app.elems.button.execute.innerHTML = '処理開始<img src="./images/header-icon.svg" width="28" height="28" alt="">';
     app.elems.button.execute.classList.remove('init');
     app.elems.button.execute.classList.remove('disable');
     app.elems.button.execute.classList.add('enable');
