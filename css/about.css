@@ -9,7 +9,7 @@ body {
 #contents {
   position: relative;
   box-sizing: border-box;
-  max-width: 870px;
+  max-width: 650px;
   padding-inline: 10px;
   margin: 0 auto;
   overflow: clip;
