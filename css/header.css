@@ -1,0 +1,52 @@
+@charset "UTF-8";
+
+html {
+  scroll-padding-top: var(--header-height, 42px);
+}
+
+html:has(.page-header :focus) {
+  scroll-padding-top: 0;
+}
+
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 1px;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: bold;
+  line-height: 1.2;
+  color: #004400;
+  background-color: #aaffaa;
+}
+
+.page-header:has(.page-title[href])::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  content: '';
+  border-top: 1px solid white;
+}
+
+.page-header img {
+  display: block;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-header :focus-visible {
+  outline-offset: -2px;
+}

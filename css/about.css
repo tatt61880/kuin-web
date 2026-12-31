@@ -12,11 +12,14 @@ body {
   max-width: 870px;
   padding-inline: 10px;
   margin: 0 auto;
-  overflow: hidden;
+  overflow: clip;
   overflow-wrap: anywhere;
   background-color: white;
-  border-top: 2px solid #8962b9;
   border-bottom: 2px solid #8962b9;
+}
+
+#contents > .page-header {
+  margin-inline: -10px;
 }
 
 #contents > .breadcrumbs {
