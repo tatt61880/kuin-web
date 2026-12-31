@@ -51,16 +51,15 @@ h1 {
   display: flex;
   gap: 6px;
   align-items: center;
-  padding-inline: 1px;
+  padding: 1px;
   margin: 0;
   line-height: 1.2;
-  border-block: 1px solid #8962b9;
 }
 
 h1:has(.page-title[href])::after {
   position: absolute;
+  top: 100%;
   right: 0;
-  bottom: -2px; /* 1pxの下枠の外側に置く。 */
   left: 0;
   pointer-events: none;
   content: '';
