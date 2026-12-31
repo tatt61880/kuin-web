@@ -51,18 +51,16 @@ h1 {
   display: flex;
   gap: 6px;
   align-items: center;
-  justify-content: center;
-  padding-block: 1px;
+  padding-inline: 1px;
   margin: 0;
   line-height: 1.2;
-  border-top: 2px solid #8962b9;
-  border-bottom: 2px solid #8962b9;
+  border-block: 1px solid #8962b9;
 }
 
 h1:has(.page-title[href])::after {
   position: absolute;
   right: 0;
-  bottom: -3px; /* 既存の2pxの下枠の外側に置く。 */
+  bottom: -2px; /* 1pxの下枠の外側に置く。 */
   left: 0;
   pointer-events: none;
   content: '';
@@ -70,10 +68,14 @@ h1:has(.page-title[href])::after {
 }
 
 .page-title {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
   color: inherit;
   text-decoration: none;
 }
 
+h1 .icon-trigger:focus-visible,
 .page-title:focus-visible {
   outline-offset: -2px;
 }
