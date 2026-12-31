@@ -1,30 +1,21 @@
 @charset "UTF-8";
 
-body {
-  margin: 0;
-  letter-spacing: 0.03em;
+html {
   background-color: #edf4fb;
 }
 
-#contents {
-  position: relative;
+body {
   box-sizing: border-box;
   max-width: 650px;
-  padding-inline: 10px;
   margin: 0 auto;
-  overflow: clip;
+  letter-spacing: 0.03em;
   overflow-wrap: anywhere;
   background-color: white;
   border-bottom: 2px solid #8962b9;
 }
 
-#contents > .page-header {
-  margin-inline: -10px;
-}
-
-#contents > .breadcrumbs {
-  max-inline-size: 100%;
-  margin-inline: 0;
+#contents {
+  padding-inline: 10px;
 }
 
 h1,
