@@ -19,7 +19,7 @@
   dialog.append(close);
   document.body.append(dialog);
 
-  // images/kuin.png の輪郭を120×120の座標でたどる。
+  // images/header-icon.svg の余白を除いた120×120の座標で輪郭をたどる。
   const lower = new Path2D(
     'M39 64 Q34 80 30 90 L37 102 L37 106 L9 109 Q4 110 6 114 Q7 116 14 114 ' +
       'L35 112 Q36 121 54 119 L88 116 Q98 115 97 110 Q98 104 65 104 L65 98 Q79 94 66 64 Z ' +
