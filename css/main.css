@@ -74,13 +74,12 @@ a:not(.page-title, #tweet-button, .breadcrumbs a):hover {
   font-size: 1.2rem;
   font-weight: bold;
   border-radius: 20px;
-
-  & img {
-    vertical-align: top;
-  }
 }
 
 #execute-button.enable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: system-ui, sans-serif;
   font-size: 1.25rem;
   color: #004400;
