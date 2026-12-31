@@ -42,6 +42,8 @@ GitHub Pagesへの公開時に [ビルドスクリプト](.github/scripts/hashfi
 
 ## 公開前の確認
 
+公開版のヘッダーには、配信用のHTMLを生成した日付を日本時間で表示します。日付にマウスを合わせるかタップすると、時刻も確認できます。ローカル版は `LOCAL` と表示します。
+
 `npm ci` の後に `npm run lint` を実行すると、HTMLを検証し、JavaScriptとCSSを自動修正・整形します。
 `npm run lint:check` はファイルを書き換えずに検査します。GitHub Pages には、整形チェックを含む検査に合格したコミットだけを公開します。
 

@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="./css/icon-animation.css">
   <link rel="stylesheet" href="./css/breadcrumbs.css">
   <script defer src="./src/header.js"></script>
+  <script defer src="./src/version.js"></script>
   <script defer src="./src/icon-animation.js"></script>
   <script defer src="./src/ace-loader.js"></script>
 
@@ -41,13 +42,14 @@
   <div id="contents" class="pl-pc">
     <div id="main_ja" class="main">
       <div id="article">
-        <h1 class="page-header">
+        <header class="page-header">
           <button type="button" class="icon-trigger" disabled aria-label="走査線で描いたシルエットが一礼するアニメーションを再生"
             aria-haspopup="dialog">
             <img src="./images/kuina-chan.svg" width="40" height="40" alt="">
           </button>
-          <a class="page-title">kuin-web</a>
-        </h1>
+          <h1><a class="page-title">kuin-web</a></h1>
+          <span id="version-info">LOCAL</span>
+        </header>
         <nav class="breadcrumbs" aria-label="パンくず">
           <ol>
             <li><a href="https://tatt61880.github.io/">トップ</a></li>

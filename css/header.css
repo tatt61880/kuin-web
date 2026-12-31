@@ -19,7 +19,6 @@ html:has(.page-header :focus) {
   margin: 0;
   font-family: system-ui, sans-serif;
   font-size: 1.25rem;
-  font-weight: bold;
   line-height: 1.2;
   color: #004400;
   background-color: #aaffaa;
@@ -39,14 +38,66 @@ html:has(.page-header :focus) {
   display: block;
 }
 
+.page-header h1 {
+  display: flex;
+  align-self: stretch;
+  margin: 0;
+  font: inherit;
+}
+
 .page-title {
   display: flex;
   align-items: center;
   align-self: stretch;
+  font-weight: bold;
   color: inherit;
   text-decoration: none;
 }
 
 .page-header :focus-visible {
   outline-offset: -2px;
+}
+
+#version-info {
+  font-size: 0.9rem;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.version-info {
+  display: inline-block;
+  padding: 7px 0;
+  margin: -7px 0;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.version-tooltip {
+  position: absolute;
+  top: 100%;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 8px);
+  padding: 6px 10px;
+  margin-top: 6px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: white;
+  text-align: center;
+  pointer-events: none;
+  background-color: #333366;
+  border-radius: 7px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 20%);
+}
+
+.version-tooltip::before {
+  position: absolute;
+  bottom: 100%;
+  left: var(--arrow-left);
+  content: '';
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom-color: #333366;
+  transform: translateX(-50%);
 }

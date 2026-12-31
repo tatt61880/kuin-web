@@ -50,6 +50,9 @@ jobs:
         run: |
           node .github/scripts/hashfilenames.mjs dist
 
+      - name: Set deployment date (JST)
+        run: node .github/scripts/set-deploy-date.mjs
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
