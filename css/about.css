@@ -33,18 +33,17 @@ h2 {
   font-weight: bold;
   color: #ffffff;
   text-align: center;
+  background-color: #8962b9;
 }
 
 h1 {
   margin: 0;
   font-size: 1.25rem;
-  background-color: #8962b9;
 }
 
 h2 {
   margin: 10px 0;
   font-size: 0.9rem;
-  background-color: #cc9fd8;
 }
 
 .block {
@@ -64,7 +63,7 @@ hr {
 .weak {
   font-size: 0.9rem;
   line-height: 1.5em;
-  color: #9292c2;
+  color: #000000;
 }
 
 .profile {
