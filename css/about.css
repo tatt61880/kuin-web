@@ -8,6 +8,7 @@ body {
   box-sizing: border-box;
   max-width: 650px;
   margin: 0 auto;
+  font-family: system-ui, sans-serif;
   letter-spacing: 0.03em;
   overflow-wrap: anywhere;
   background-color: white;
@@ -76,7 +77,7 @@ h2:has(+ .profile) {
   gap: 0.375em 1em;
   align-items: center;
   margin: 10px 16px;
-  font-size: 0.9rem;
+  font-size: 1rem;
   line-height: 1.8;
 }
 
