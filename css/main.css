@@ -57,6 +57,10 @@ a:not(.page-title, #tweet-button, .breadcrumbs a):hover {
   }
 }
 
+noscript p {
+  margin: 5px 10px;
+}
+
 #editor-tab-help {
   clear: both;
   margin: 5px 10px;
