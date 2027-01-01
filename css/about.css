@@ -57,6 +57,18 @@ hr {
   color: #000000;
 }
 
+h2:has(+ .profile) {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: #000055;
+  text-align: left;
+  background-color: #e8edff;
+}
+
 .profile {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
