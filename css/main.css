@@ -2,6 +2,7 @@
 
 body {
   margin: 0;
+  font-family: system-ui, sans-serif;
   letter-spacing: 0.03em;
   background-color: #edf4fb;
 }
